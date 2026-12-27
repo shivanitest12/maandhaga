@@ -1,7 +1,11 @@
 package com.maandhaga.entity;
 
 import jakarta.persistence.Column;
+import com.maandhaga.entity.enums.Audience;
+
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -39,4 +43,8 @@ public class Category extends AuditedEntity {
 
     @Column(name = "show_on_home", nullable = false)
     private boolean showOnHome;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "audience", nullable = false, length = 5)
+    private Audience audience = Audience.WOMEN;
 }

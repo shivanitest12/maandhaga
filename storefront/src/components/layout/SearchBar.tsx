@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { catalogApi } from '../../api/catalog'
+import { useAudience } from '../../hooks/useAudience'
 import { useDebounced } from '../../hooks/useDebounced'
 import type { ProductSuggestion } from '../../types/catalog'
+import { withAudience } from '../../utils/audience'
 import { cn } from '../../utils/cn'
 import { formatMoney } from '../../utils/formatMoney'
 import { mediaUrl } from '../../utils/url'
@@ -22,6 +24,7 @@ export function SearchBar({ className, autoFocus, onNavigate }: SearchBarProps) 
   const id = useId()
   const listId = `${id}-list`
   const navigate = useNavigate()
+  const audience = useAudience()
   const [query, setQuery] = useState('')
   // Suggestions together with the query they answer, so a stale or in-flight answer is never shown for newer input.
   const [fetched, setFetched] = useState<{ q: string; list: ProductSuggestion[] }>({ q: '', list: [] })
@@ -33,7 +36,7 @@ export function SearchBar({ className, autoFocus, onNavigate }: SearchBarProps) 
   useEffect(() => {
     if (debounced.length < MIN_CHARS) return
     const controller = new AbortController()
-    catalogApi.suggest(debounced, controller.signal).then(
+    catalogApi.suggest(debounced, controller.signal, audience).then(
       (list) => {
         if (controller.signal.aborted) return
         setFetched({ q: debounced, list })
@@ -44,7 +47,7 @@ export function SearchBar({ className, autoFocus, onNavigate }: SearchBarProps) 
       },
     )
     return () => controller.abort()
-  }, [debounced])
+  }, [debounced, audience])
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
@@ -66,7 +69,7 @@ export function SearchBar({ className, autoFocus, onNavigate }: SearchBarProps) 
     onNavigate?.()
   }
   const goSearch = () => {
-    if (trimmed) go(`/shop?q=${encodeURIComponent(trimmed)}`)
+    if (trimmed) go(withAudience(`/shop?q=${encodeURIComponent(trimmed)}`, audience))
   }
   const choose = (index: number) => {
     if (index >= 0 && index < suggestions.length) go(`/product/${suggestions[index].slug}`)

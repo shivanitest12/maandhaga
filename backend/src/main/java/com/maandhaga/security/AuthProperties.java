@@ -23,4 +23,16 @@ public class AuthProperties {
     private long loginWindowMinutes = 15;
     private int forgotMaxPerIp = 10;
     private int forgotMaxPerEmail = 3;
+    /**
+     * Allows the old one-step {@code POST /auth/register} (no e-mail check). Off by default: customers sign up with
+     * the e-mailed code ({@code /auth/signup/*}); tests that need a quick account turn it on.
+     */
+    private boolean directRegisterEnabled;
+    private long signupOtpMinutes = 10;
+    private int signupOtpMaxAttempts = 5;
+    private long signupTokenMinutes = 30;
+    private int signupOtpMaxPerEmail = 5;
+    private int signupOtpMaxPerIp = 20;
+    /** Minimum gap between two codes for the same e-mail; 0 disables it. */
+    private long signupOtpResendSeconds = 30;
 }

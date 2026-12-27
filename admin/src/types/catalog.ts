@@ -134,6 +134,7 @@ export interface Category {
   sortOrder: number
   active: boolean
   showOnHome: boolean
+  audience?: 'women' | 'men'
   productCount: number
   children: Category[]
 }
@@ -147,6 +148,7 @@ export interface CategoryInput {
   sortOrder?: number | null
   active: boolean
   showOnHome: boolean
+  audience?: 'women' | 'men'
 }
 
 export interface ProductSize {

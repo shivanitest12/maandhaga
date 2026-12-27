@@ -5,6 +5,7 @@ import { ErrorBanner, Skeleton } from '../../../components/common/feedback'
 import { ProductGridSkeleton } from '../../../components/common/ProductGrid'
 import { Seo } from '../../../components/common/Seo'
 import { useAsync } from '../../../hooks/useAsync'
+import { useAudience } from '../../../hooks/useAudience'
 import { HeroCarousel } from '../components/HeroCarousel'
 import { HomeSectionView } from '../components/HomeSections'
 
@@ -37,7 +38,8 @@ function FallbackHero() {
 }
 
 export default function HomePage() {
-  const { data, error, loading, reload } = useAsync((signal) => catalogApi.home(signal), [])
+  const audience = useAudience()
+  const { data, error, loading, reload } = useAsync((signal) => catalogApi.home(signal, audience), [audience])
 
   return (
     <>
@@ -50,7 +52,7 @@ export default function HomePage() {
         <HomeSkeleton />
       ) : (
         <>
-          {data.heroBanners.length > 0 ? <HeroCarousel banners={data.heroBanners} /> : <FallbackHero />}
+          {data.heroBanners.length > 0 ? <HeroCarousel key={audience ?? 'all'} banners={data.heroBanners} /> : <FallbackHero />}
           {/* Sections are rendered strictly in the order returned by the API (invisible ones are already omitted). */}
           {data.sections.map((s) => (
             <HomeSectionView key={s.key} section={s} />

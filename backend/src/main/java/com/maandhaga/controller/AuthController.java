@@ -7,17 +7,24 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.maandhaga.dto.request.CompleteSignupRequest;
 import com.maandhaga.dto.request.ForgotPasswordRequest;
 import com.maandhaga.dto.request.LoginRequest;
 import com.maandhaga.dto.request.RegisterRequest;
 import com.maandhaga.dto.request.ResetPasswordRequest;
+import com.maandhaga.dto.request.SignupOtpRequest;
+import com.maandhaga.dto.request.VerifyOtpRequest;
 import com.maandhaga.dto.response.ApiResponse;
 import com.maandhaga.dto.response.AuthResponse;
+import com.maandhaga.dto.response.SignupTokenResponse;
 import com.maandhaga.exception.ApiException;
+import com.maandhaga.exception.BadRequestException;
+import com.maandhaga.security.AuthProperties;
 import com.maandhaga.security.RefreshCookies;
 import com.maandhaga.service.AuthResult;
 import com.maandhaga.service.AuthService;
 import com.maandhaga.service.ClientInfo;
+import com.maandhaga.service.SignupService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
@@ -33,17 +40,48 @@ import jakarta.validation.Valid;
 public class AuthController {
 
     private final AuthService authService;
+    private final SignupService signupService;
     private final RefreshCookies cookies;
+    private final AuthProperties props;
 
-    public AuthController(AuthService authService, RefreshCookies cookies) {
+    public AuthController(AuthService authService, SignupService signupService, RefreshCookies cookies,
+            AuthProperties props) {
         this.authService = authService;
+        this.signupService = signupService;
         this.cookies = cookies;
+        this.props = props;
     }
 
-    @Operation(summary = "Register a customer account and sign in")
+    @Operation(summary = "Sign-up step 1: e-mail a 6-digit verification code")
+    @PostMapping("/signup/request-otp")
+    public ApiResponse<Void> requestSignupOtp(@Valid @RequestBody SignupOtpRequest request, HttpServletRequest http) {
+        signupService.requestOtp(request, ClientInfo.from(http));
+        return ApiResponse.ok();
+    }
+
+    @Operation(summary = "Sign-up step 2: check the code; returns a single-use token for step 3")
+    @PostMapping("/signup/verify-otp")
+    public ApiResponse<SignupTokenResponse> verifySignupOtp(@Valid @RequestBody VerifyOtpRequest request) {
+        return ApiResponse.ok(signupService.verifyOtp(request.email(), request.otp()));
+    }
+
+    @Operation(summary = "Sign-up step 3: choose a password, create the account and sign in")
+    @PostMapping("/signup/complete")
+    public ResponseEntity<ApiResponse<AuthResponse>> completeSignup(@Valid @RequestBody CompleteSignupRequest request,
+            HttpServletRequest http, HttpServletResponse response) {
+        AuthResult result = signupService.complete(request.signupToken(), request.password(), ClientInfo.from(http));
+        cookies.write(response, result.refreshToken());
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(result.response()));
+    }
+
+    @Operation(summary = "One-step registration without e-mail verification (disabled unless direct-register-enabled)")
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request,
             HttpServletRequest http, HttpServletResponse response) {
+        if (!props.isDirectRegisterEnabled()) {
+            throw new BadRequestException("OTP_SIGNUP_REQUIRED",
+                    "Please sign up with the verification code we e-mail you (POST /auth/signup/request-otp).");
+        }
         AuthResult result = authService.register(request, ClientInfo.from(http));
         cookies.write(response, result.refreshToken());
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(result.response()));

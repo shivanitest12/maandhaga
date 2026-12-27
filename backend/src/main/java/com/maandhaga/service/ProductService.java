@@ -19,7 +19,7 @@ public interface ProductService {
 
     List<ProductCardDto> related(String slug, int limit);
 
-    List<ProductSuggestionDto> suggest(String q);
+    List<ProductSuggestionDto> suggest(String q, String audience);
 
     FilterOptionsDto filterOptions();
 }

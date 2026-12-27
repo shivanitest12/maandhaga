@@ -32,7 +32,7 @@ real DTO names (`dto/request/*`, `dto/response/*`).
   `GET /api/v1/{categories,products,home,site,pages}/**`, `POST /api/v1/newsletter/subscribe`,
   `POST /api/v1/payments/webhook/**`; `SUPER_ADMIN` = `/api/v1/admin/{cms,settings,users}/**`;
   `ADMIN` = every other `/api/v1/admin/**`; every other `/api/v1/**` = any signed-in user.
-- **Passwords**: 8-72 chars with upper-case, lower-case and a digit (`@StrongPassword`). Phones: Indian mobile
+- **Passwords**: customers may use any non-blank password up to 72 bytes (`@CustomerPassword`). Staff accounts need 8+ chars with upper-case, lower-case and a digit (`@StrongPassword` on create/admin reset; `WEAK_PASSWORD` on their own change/reset). Phones: Indian mobile
   (`@IndianPhone`, stored as the bare 10 digits). E-mails are trimmed and lower-cased.
 - **Throttling** (in-memory, per server instance): failed logins are counted per IP+e-mail (5 / 15 min), per e-mail
   (20) and per IP (60); when a limit is hit login answers 429 `TOO_MANY_ATTEMPTS` (even for the right password)
@@ -83,7 +83,7 @@ the DB, earlier tokens invalidated) is created and mailed as `${APP_BASE_URL}/re
 { "token": "<token from the link>", "newPassword": "Brand0New" }
 ```
 Single use. Revokes every refresh token of the user. Errors: 400 `INVALID_RESET_TOKEN` (unknown, used or expired),
-400 `VALIDATION_FAILED` (weak password; the token is not consumed).
+400 `VALIDATION_FAILED` (password blank or too long; the token is not consumed).
 
 ## Profile (any signed-in user)
 
@@ -176,3 +176,5 @@ Users are never deleted (their e-mails are random), so it is safe in non-transac
 tests they roll back. All users share the password `TestAuth.PASSWORD` (`Test@12345`), so `/auth/login` works for them
 too. In controllers use `CurrentUser.requireId()` (the `Authentication.getName()` is the user id string, which JPA
 auditing relies on).
+
+**One account per e-mail and mobile number.** Sign-up (`/auth/signup/request-otp` and `/complete`) answers 409 `EMAIL_ALREADY_REGISTERED` or `PHONE_ALREADY_REGISTERED`; `PUT /me` answers 409 `PHONE_ALREADY_REGISTERED` when changing to a number another account has. The phone stays optional, and the check is in the service, not a database constraint.

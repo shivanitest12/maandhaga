@@ -39,6 +39,12 @@ export interface UserDto {
   createdAt: string
 }
 
+/** Sign-up step 2: the e-mailed code was right; this single-use token lets the customer choose a password. */
+export interface SignupTokenResponse {
+  signupToken: string
+  expiresIn: number
+}
+
 export interface AuthResponse {
   accessToken: string
   tokenType: string

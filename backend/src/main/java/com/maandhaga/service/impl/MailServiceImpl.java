@@ -69,6 +69,18 @@ public class MailServiceImpl implements MailService {
 
     @Override
     @Async(AsyncConfig.MAIL_EXECUTOR)
+    public void sendSignupOtp(String email, String name, String code, long validMinutes) {
+        dispatch("signup-otp", email, () -> {
+            Map<String, String> v = base(name);
+            v.put("code", code);
+            v.put("minutes", String.valueOf(validMinutes));
+            return new Mail(email, code + " is your " + BRAND + " verification code",
+                    page("signup-otp", "Verify your e-mail", v, Map.of()));
+        });
+    }
+
+    @Override
+    @Async(AsyncConfig.MAIL_EXECUTOR)
     public void sendPasswordReset(String email, String name, String resetUrl) {
         dispatch("password-reset", email, () -> {
             Map<String, String> v = base(name);

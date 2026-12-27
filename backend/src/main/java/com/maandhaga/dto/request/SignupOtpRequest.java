@@ -1,0 +1,15 @@
+package com.maandhaga.dto.request;
+
+import com.maandhaga.validation.IndianPhone;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+@Schema(description = "Step 1 of sign-up: who is signing up. A 6-digit code is mailed to the address.")
+public record SignupOtpRequest(
+        @NotBlank @Size(max = 120) String name,
+        @NotBlank @Email @Size(max = 190) String email,
+        @IndianPhone String phone) {
+}

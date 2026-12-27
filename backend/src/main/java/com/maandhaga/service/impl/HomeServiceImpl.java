@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +24,7 @@ import com.maandhaga.entity.HomepageSection;
 import com.maandhaga.entity.Product;
 import com.maandhaga.entity.ProductCollection;
 import com.maandhaga.entity.Testimonial;
+import com.maandhaga.entity.enums.Audience;
 import com.maandhaga.entity.enums.BannerPlacement;
 import com.maandhaga.entity.enums.ProductStatus;
 import com.maandhaga.mapper.CatalogMapper;
@@ -74,23 +76,25 @@ public class HomeServiceImpl implements HomeService {
     }
 
     @Override
-    public HomeDto home() {
+    public HomeDto home(Audience audience) {
         Instant now = Instant.now();
-        List<HomeDto.BannerDto> hero = banners(BannerPlacement.HERO, now);
-        List<HomeDto.BannerDto> festiveBanners = banners(BannerPlacement.FESTIVE, now);
-        List<HomeDto.BannerDto> promo = banners(BannerPlacement.PROMO, now);
+        List<HomeDto.BannerDto> hero = banners(BannerPlacement.HERO, now, audience);
+        List<HomeDto.BannerDto> festiveBanners = banners(BannerPlacement.FESTIVE, now, audience);
+        List<HomeDto.BannerDto> promo = banners(BannerPlacement.PROMO, now, audience);
 
         List<HomeDto.Section> sections = new ArrayList<>();
         for (HomepageSection s : sectionRepository.findByVisibleTrueOrderBySortOrderAscIdAsc()) {
             JsonNode config = parse(s.getConfig());
             int limit = limit(config);
             Object data = switch (s.getSectionKey()) {
-                case "categories" -> categories(limit);
-                case "new_arrivals" -> queryService.newArrivals(limit);
-                case "best_sellers" -> queryService.bestSellers(limit);
-                case "collections" -> collections(limit);
-                case "festive" -> new HomeDto.FestiveData(festiveBanners, queryService.festive(limit));
-                case "testimonials" -> testimonials(limit);
+                case "categories" -> mix(audience, a -> categories(limit, a));
+                case "new_arrivals" -> first(limit, mix(audience, a -> queryService.newArrivals(limit, a)));
+                case "best_sellers" -> first(limit, mix(audience, a -> queryService.bestSellers(limit, a)));
+                case "collections" -> collections(limit, audience);
+                case "festive" -> new HomeDto.FestiveData(festiveBanners,
+                        first(limit, mix(audience, a -> queryService.festive(limit, a))));
+                // the testimonials talk about women's wear
+                case "testimonials" -> audience == Audience.MEN ? List.of() : testimonials(limit);
                 default -> Map.of();
             };
             sections.add(new HomeDto.Section(s.getSectionKey(), s.getTitle(), s.getSubtitle(), s.getSortOrder(),
@@ -99,8 +103,38 @@ public class HomeServiceImpl implements HomeService {
         return new HomeDto(hero, festiveBanners, promo, sections);
     }
 
-    private List<HomeDto.BannerDto> banners(BannerPlacement placement, Instant now) {
-        return bannerRepository.findLive(placement, now).stream().map(this::toBanner).toList();
+    /** One audience: its own items. No audience: women's and men's alternating, so both are visible. */
+    private static <T> List<T> mix(Audience audience, Function<Audience, List<T>> load) {
+        if (audience != null) {
+            return load.apply(audience);
+        }
+        List<T> women = load.apply(Audience.WOMEN);
+        List<T> men = load.apply(Audience.MEN);
+        List<T> mixed = new ArrayList<>(women.size() + men.size());
+        for (int i = 0; i < Math.max(women.size(), men.size()); i++) {
+            if (i < women.size()) {
+                mixed.add(women.get(i));
+            }
+            if (i < men.size()) {
+                mixed.add(men.get(i));
+            }
+        }
+        return mixed;
+    }
+
+    private static <T> List<T> first(int limit, List<T> items) {
+        return items.subList(0, Math.min(limit, items.size()));
+    }
+
+    /** A banner is a men's banner when its button leads to the men's shop; all others belong to the women's side. */
+    private List<HomeDto.BannerDto> banners(BannerPlacement placement, Instant now, Audience audience) {
+        return bannerRepository.findLive(placement, now).stream()
+                .filter(b -> audience == null || (audience == Audience.MEN) == isForMen(b))
+                .map(this::toBanner).toList();
+    }
+
+    private static boolean isForMen(Banner b) {
+        return b.getCta1Url() != null && b.getCta1Url().contains("for=men");
     }
 
     private HomeDto.BannerDto toBanner(Banner b) {
@@ -109,18 +143,18 @@ public class HomeServiceImpl implements HomeService {
                 b.getMobileImageUrl(), b.getTextPosition().name());
     }
 
-    private List<CategoryDto> categories(int limit) {
+    private List<CategoryDto> categories(int limit, Audience audience) {
         List<Category> list = categoryRepository.findByActiveTrueAndShowOnHomeTrueOrderBySortOrderAscNameAsc();
         Map<Long, Long> counts = new HashMap<>();
         for (Object[] row : lookupRepository.countByCategoryForStatus(ProductStatus.ACTIVE)) {
             counts.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
         }
-        return list.stream().limit(limit)
+        return list.stream().filter(c -> c.getAudience() == audience).limit(limit)
                 .map(c -> mapper.toCategory(c, counts.getOrDefault(c.getId(), 0L), List.of()))
                 .toList();
     }
 
-    private List<HomeDto.CollectionDto> collections(int limit) {
+    private List<HomeDto.CollectionDto> collections(int limit, Audience audience) {
         List<HomeDto.CollectionDto> result = new ArrayList<>();
         for (ProductCollection c : collectionRepository.findByActiveTrueOrderBySortOrderAscIdAsc()) {
             if (result.size() >= limit) {
@@ -130,8 +164,12 @@ public class HomeServiceImpl implements HomeService {
                     .findByCollectionIdOrderBySortOrderAscIdAsc(c.getId()).stream()
                     .map(CollectionProduct::getProduct)
                     .filter(p -> p.getStatus() == ProductStatus.ACTIVE)
+                    .filter(p -> audience == null || p.getCategory().getAudience() == audience)
                     .limit(COLLECTION_PRODUCTS)
                     .toList();
+            if (audience != null && products.isEmpty()) {
+                continue; // a collection of the other side only
+            }
             List<ProductCardDto> cards = queryService.toCards(products);
             result.add(new HomeDto.CollectionDto(c.getId(), c.getName(), c.getSlug(), c.getDescription(),
                     c.getImageUrl(), cards));

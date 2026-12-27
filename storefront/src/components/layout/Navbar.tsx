@@ -10,6 +10,8 @@ import { mediaUrl } from '../../utils/url'
 import { BagIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from '../common/icons'
 import { SmartLink } from '../common/SmartLink'
 import { useCartDrawer } from './cartDrawer'
+import { AudienceSwitch } from './AudienceSwitch'
+import { useHeaderMenu } from './headerMenu'
 import { MobileMenu } from './MobileMenu'
 import { SearchBar } from './SearchBar'
 
@@ -102,11 +104,11 @@ export function Navbar() {
   const searchOpen = searchKey === location.key
   const setSearchOpen = (value: boolean) => setSearchKey(value ? location.key : null)
   const logo = mediaUrl(config.brand.logoUrl)
-  const menu = config.menus.HEADER.length > 0 ? config.menus.HEADER : [{ label: 'Shop', url: '/shop', openInNewTab: false }]
-
+  const menu = useHeaderMenu()
 
   return (
     <header className="sticky top-0 z-40 border-b border-nude/60 bg-brand-white">
+      <AudienceSwitch />
       <div className="container-page flex h-20 items-center gap-2 lg:h-28 lg:gap-8">
         <button type="button" className={cn(iconButton, 'lg:hidden')} aria-label="Open menu" onClick={() => setMenuOpen(true)}>
           <MenuIcon />

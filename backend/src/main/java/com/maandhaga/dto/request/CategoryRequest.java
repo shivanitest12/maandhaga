@@ -2,6 +2,7 @@ package com.maandhaga.dto.request;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /** Create or update a category. slug is generated from the name when blank. */
@@ -13,5 +14,6 @@ public record CategoryRequest(
         @Size(max = 5000, message = "is too long") String description,
         @Min(value = 0, message = "must be 0 or more") Integer sortOrder,
         Boolean active,
-        Boolean showOnHome) {
+        Boolean showOnHome,
+        @Pattern(regexp = "women|men", message = "must be women or men") String audience) {
 }

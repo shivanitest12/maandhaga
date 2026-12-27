@@ -26,7 +26,10 @@ export interface ProductCardData {
   reviewCount?: number
 }
 
+export type Audience = 'women' | 'men'
+
 export interface CategoryNode {
+  audience?: Audience
   id: number
   name: string
   slug: string
@@ -144,6 +147,7 @@ export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'popular'
 
 /** Query of GET /products. NOTE: `size` is the size-label filter, the page size is `limit`; `page` is 0-based. */
 export interface ProductQuery {
+  audience?: Audience
   q?: string
   category?: string
   minPrice?: number

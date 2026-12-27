@@ -105,6 +105,14 @@ class MailServiceImplTest {
     }
 
     @Test
+    void signupOtpShowsTheCodeAndItsLifetimeInTheSubject() throws Exception {
+        service.sendSignupOtp("asha@example.com", "Asha", "048213", 10);
+        MimeMessage m = sent();
+        assertThat(m.getSubject()).isEqualTo("048213 is your MAANDHAGA verification code");
+        assertThat(html(m)).contains("048213").contains("10 minutes").contains("Asha").doesNotContain("{{");
+    }
+
+    @Test
     void valuesAreHtmlEscapedAndNotTreatedAsPlaceholders() throws Exception {
         service.sendWelcome("asha@example.com", "<script>alert('x')</script> {{shopUrl}} $1 \\");
         String html = html(sent());

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
 import { SmartLink } from '../../../components/common/SmartLink'
 import { ChevronIcon } from '../../../components/common/icons'
+import { useAudience } from '../../../hooks/useAudience'
 import type { Banner } from '../../../types/catalog'
+import { withAudience } from '../../../utils/audience'
 import { cn } from '../../../utils/cn'
 import { isSafeHref, mediaUrl } from '../../../utils/url'
 
@@ -21,6 +23,7 @@ const GRADIENTS = [
 
 /** Call-to-action buttons come straight from the banner data (`cta1*`, `cta2*`); a CTA without label or safe URL is omitted. */
 export function BannerCtas({ banner, className, light }: { banner: Banner; className?: string; light?: boolean }) {
+  const audience = useAudience()
   const ctas = [
     { label: banner.cta1Label, url: banner.cta1Url, style: light ? 'btn-light' : 'btn-primary' },
     { label: banner.cta2Label, url: banner.cta2Url, style: light ? 'btn-outline border-white text-white hover:bg-white hover:text-charcoal' : 'btn-outline' },
@@ -29,7 +32,7 @@ export function BannerCtas({ banner, className, light }: { banner: Banner; class
   return (
     <div className={cn('flex flex-wrap gap-3', className)}>
       {ctas.map((c) => (
-        <SmartLink key={c.label} to={c.url as string} className={cn('btn', c.style)}>
+        <SmartLink key={c.label} to={withAudience(c.url as string, audience)} className={cn('btn', c.style)}>
           {c.label}
         </SmartLink>
       ))}

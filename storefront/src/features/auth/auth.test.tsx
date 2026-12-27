@@ -60,51 +60,60 @@ describe('login page', () => {
 })
 
 describe('register page', () => {
-  it('validates the password rules inline before calling the API', async () => {
-    let called = 0
-    server.use(
-      http.post(`${API}/auth/register`, () => {
-        called++
-        return ok(authResponse(), 201)
-      }),
-    )
-    renderApp('/register')
-    const u = userEvent.setup()
+  async function fillDetails(u: ReturnType<typeof userEvent.setup>) {
     await u.type(await screen.findByLabelText('Full name'), 'Asha Verma')
     await u.type(screen.getByLabelText('Email'), 'asha@example.com')
-    await u.type(screen.getByLabelText('Password'), 'lowercase1')
-    await u.click(screen.getByRole('button', { name: 'Create account' }))
-    expect(await screen.findByText('Include an upper-case letter')).toBeInTheDocument()
-    expect(called).toBe(0)
-  })
+    await u.click(screen.getByRole('button', { name: 'Send verification code' }))
+  }
 
-  it('creates the account, signs in and sends the optional phone only when given', async () => {
-    let body: Record<string, unknown> = {}
+  it('verifies the e-mail code, then creates the account with the chosen password', async () => {
+    let details: unknown
+    let completed: unknown
     server.use(
-      http.post(`${API}/auth/register`, async ({ request }) => {
-        body = (await request.json()) as Record<string, unknown>
+      http.post(`${API}/auth/signup/request-otp`, async ({ request }) => {
+        details = await request.json()
+        return ok(null)
+      }),
+      http.post(`${API}/auth/signup/verify-otp`, () => ok({ signupToken: 'tok', expiresIn: 900 })),
+      http.post(`${API}/auth/signup/complete`, async ({ request }) => {
+        completed = await request.json()
         return ok(authResponse(), 201)
       }),
     )
     const { store } = renderApp('/register')
     const u = userEvent.setup()
-    await u.type(await screen.findByLabelText('Full name'), 'Asha Verma')
-    await u.type(screen.getByLabelText('Email'), 'asha@example.com')
-    await u.type(screen.getByLabelText('Password'), 'Sup3rSecret')
+    await fillDetails(u)
+    await u.type(await screen.findByLabelText('Verification code'), '123456')
+    await u.click(screen.getByRole('button', { name: 'Verify email' }))
+    await u.type(await screen.findByLabelText('Password'), 'Sup3rSecret')
+    await u.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
+    await u.type(screen.getByLabelText('Confirm password'), 'Sup3rSecret')
     await u.click(screen.getByRole('button', { name: 'Create account' }))
     await waitFor(() => expect(store.getState().auth.status).toBe('authenticated'))
-    expect(body).toEqual({ name: 'Asha Verma', email: 'asha@example.com', password: 'Sup3rSecret' })
+    expect(details).toEqual({ name: 'Asha Verma', email: 'asha@example.com' })
+    expect(completed).toEqual({ signupToken: 'tok', password: 'Sup3rSecret' })
   })
 
-  it('shows server field errors and a duplicate e-mail message inline', async () => {
-    server.use(http.post(`${API}/auth/register`, () => fail(409, 'EMAIL_ALREADY_REGISTERED', 'Email already registered')))
+  it('shows a wrong code inline and stays on the code step', async () => {
+    server.use(
+      http.post(`${API}/auth/signup/request-otp`, () => ok(null)),
+      http.post(`${API}/auth/signup/verify-otp`, () => fail(400, 'INVALID_OTP', 'That code is not correct.')),
+    )
     renderApp('/register')
     const u = userEvent.setup()
-    await u.type(await screen.findByLabelText('Full name'), 'Asha Verma')
-    await u.type(screen.getByLabelText('Email'), 'asha@example.com')
-    await u.type(screen.getByLabelText('Password'), 'Sup3rSecret')
-    await u.click(screen.getByRole('button', { name: 'Create account' }))
-    expect(await screen.findByText(/already exists/i)).toBeInTheDocument()
+    await fillDetails(u)
+    await u.type(await screen.findByLabelText('Verification code'), '000000')
+    await u.click(screen.getByRole('button', { name: 'Verify email' }))
+    expect(await screen.findByText('That code is not correct.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Verification code')).toBeInTheDocument()
+  })
+
+  it('shows a duplicate e-mail message inline', async () => {
+    server.use(http.post(`${API}/auth/signup/request-otp`, () => fail(409, 'EMAIL_ALREADY_REGISTERED', 'Email already registered')))
+    renderApp('/register')
+    await fillDetails(userEvent.setup())
+    expect(await screen.findByText(/already registered/i)).toBeInTheDocument()
   })
 })
 

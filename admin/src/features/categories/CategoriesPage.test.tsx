@@ -50,7 +50,7 @@ describe('Categories page', () => {
     await u.click(within(dialog).getByLabelText('Show on the home page'))
     await u.click(within(dialog).getByRole('button', { name: 'Create category' }))
     await waitFor(() =>
-      expect(body).toEqual({ name: 'Dupattas', slug: null, parentId: 1, imageUrl: null, description: null, sortOrder: 7, active: true, showOnHome: true }),
+      expect(body).toEqual({ name: 'Dupattas', slug: null, parentId: 1, imageUrl: null, description: null, sortOrder: 7, active: true, showOnHome: true, audience: 'women' }),
     )
     expect(await screen.findByText('Category created.')).toBeInTheDocument()
   })

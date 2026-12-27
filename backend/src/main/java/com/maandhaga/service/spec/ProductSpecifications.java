@@ -11,6 +11,7 @@ import org.springframework.data.jpa.domain.Specification;
 import com.maandhaga.entity.Inventory;
 import com.maandhaga.entity.Product;
 import com.maandhaga.entity.ProductVariant;
+import com.maandhaga.entity.enums.Audience;
 import com.maandhaga.entity.enums.ProductStatus;
 
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -32,6 +33,13 @@ public final class ProductSpecifications {
 
     public static Specification<Product> hasStatus(ProductStatus status) {
         return (root, query, cb) -> cb.equal(root.get("status"), status);
+    }
+
+    /** Products of women's or men's categories; a null audience matches everything. */
+    public static Specification<Product> audience(Audience audience) {
+        return (root, query, cb) -> audience == null
+                ? cb.conjunction()
+                : cb.equal(root.get("category").get("audience"), audience);
     }
 
     public static Specification<Product> categoryIn(Collection<Long> categoryIds) {

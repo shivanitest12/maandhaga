@@ -45,7 +45,7 @@ export default function ShopPage() {
   const filtersReq = useAsync((signal) => catalogApi.filters(signal), [])
   const productsReq = useAsync((signal) => catalogApi.products(toProductQuery(state), signal), [searchParams.toString()])
 
-  const categories = categoriesReq.data ?? []
+  const categories = (categoriesReq.data ?? []).filter((c) => !state.audience || !c.audience || c.audience === state.audience)
   const category = state.category ? findCategory(categories, state.category) : null
 
   const update = (patch: Partial<ShopState>, opts: { keepPage?: boolean } = {}) => {
@@ -53,7 +53,7 @@ export default function ShopPage() {
     setSearchParams(toSearchParams(next))
   }
   const clearFilters = () =>
-    setSearchParams(toSearchParams({ ...EMPTY_SHOP_STATE, q: state.q, sort: state.sort }))
+    setSearchParams(toSearchParams({ ...EMPTY_SHOP_STATE, audience: state.audience, q: state.q, sort: state.sort }))
   const changePage = (page: number) => {
     update({ page }, { keepPage: true })
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -80,7 +80,7 @@ export default function ShopPage() {
     ...(state.inStock ? [{ key: 'stock', label: 'In stock', remove: { inStock: false } }] : []),
   ]
 
-  const title = state.q ? `Results for "${state.q}"` : (category?.name ?? 'All products')
+  const title = state.q ? `Results for "${state.q}"` : (category?.name ?? (state.audience === 'men' ? 'Men' : state.audience === 'women' ? 'Women' : 'All products'))
   const result = productsReq.data
   const sortValue: ProductSort | 'relevance' = state.sort ?? (state.q ? 'relevance' : 'newest')
   const seoPath = state.category && !state.q ? `/shop?category=${encodeURIComponent(state.category)}` : '/shop'
@@ -176,7 +176,7 @@ export default function ShopPage() {
                   ? 'Nothing matches your search and filters. Try removing a filter or searching for something else.'
                   : 'New pieces are on their way. Please check back soon.'
               }
-              action={state.q || activeFilterCount(state) > 0 ? { label: 'Clear search and filters', onClick: () => setSearchParams(new URLSearchParams()) } : undefined}
+              action={state.q || activeFilterCount(state) > 0 ? { label: 'Clear search and filters', onClick: () => setSearchParams(toSearchParams({ ...EMPTY_SHOP_STATE, audience: state.audience })) } : undefined}
             />
           ) : (
             <div className={productsReq.loading ? 'opacity-60 transition-opacity' : 'transition-opacity'} aria-busy={productsReq.loading}>

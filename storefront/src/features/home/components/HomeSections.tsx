@@ -5,11 +5,14 @@ import { StarRating } from '../../../components/common/StarRating'
 import { NewsletterForm } from '../../../components/common/NewsletterForm'
 import { ProductGrid } from '../../../components/common/ProductGrid'
 import { useSiteConfig } from '../../../app/siteConfigContext'
+import { useAudience } from '../../../hooks/useAudience'
+import { withAudience } from '../../../utils/audience'
 import type { CategoryNode, Collection, FestiveData, HomeSection, ProductCardData, Testimonial } from '../../../types/catalog'
 import { mediaUrl } from '../../../utils/url'
 import { BannerCtas } from './HeroCarousel'
 
 export function SectionHeading({ title, subtitle, action, id }: { title?: string; subtitle?: string; action?: { label: string; to: string }; id: string }) {
+  const audience = useAudience()
   if (!title && !subtitle) return null
   return (
     <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -22,7 +25,7 @@ export function SectionHeading({ title, subtitle, action, id }: { title?: string
         {subtitle ? <p className="mt-2 text-sm text-muted">{subtitle}</p> : null}
       </div>
       {action ? (
-        <Link to={action.to} className="text-xs uppercase tracking-[0.18em] text-charcoal underline underline-offset-8 hover:text-muted">
+        <Link to={withAudience(action.to, audience)} className="text-xs uppercase tracking-[0.18em] text-charcoal underline underline-offset-8 hover:text-muted">
           {action.label}
         </Link>
       ) : null}
@@ -46,6 +49,7 @@ function asArray<T>(value: unknown): T[] {
 function CategoriesSection({ section }: { section: HomeSection }) {
   const categories = asArray<CategoryNode>(section.data)
   const listRef = useRef<HTMLUListElement>(null)
+  const audience = useAudience()
   if (categories.length === 0) return null
   const scrollNext = () => listRef.current?.scrollBy({ left: listRef.current.clientWidth * 0.8, behavior: 'smooth' })
   return (
@@ -59,7 +63,7 @@ function CategoriesSection({ section }: { section: HomeSection }) {
             const image = mediaUrl(c.imageUrl)
             return (
               <li key={c.id} className="w-[7.5rem] shrink-0 snap-start sm:w-40 lg:w-44">
-                <Link to={`/shop?category=${encodeURIComponent(c.slug)}`} className="group relative block aspect-[3/4] overflow-hidden rounded-xl bg-beige">
+                <Link to={withAudience(`/shop?category=${encodeURIComponent(c.slug)}`, c.audience ?? audience)} className="group relative block aspect-[3/4] overflow-hidden rounded-xl bg-beige">
                   {image ? <img src={image} alt="" width={480} height={640} loading="lazy" className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105" /> : null}
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-2 pb-2 pt-8 text-center text-sm font-medium text-white sm:text-base">{c.name}</span>
                 </Link>

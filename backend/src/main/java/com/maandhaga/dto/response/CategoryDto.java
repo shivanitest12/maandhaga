@@ -13,6 +13,7 @@ public record CategoryDto(
         int sortOrder,
         boolean active,
         boolean showOnHome,
+        String audience,
         long productCount,
         List<CategoryDto> children) {
 }

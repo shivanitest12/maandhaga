@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.maandhaga.dto.request.CategoryRequest;
 import com.maandhaga.dto.response.CategoryDto;
 import com.maandhaga.entity.Category;
+import com.maandhaga.entity.enums.Audience;
 import com.maandhaga.entity.enums.ProductStatus;
 import com.maandhaga.exception.BadRequestException;
 import com.maandhaga.exception.ConflictException;
@@ -128,6 +129,12 @@ public class CategoryServiceImpl implements CategoryService {
         c.setName(name);
         c.setSlug(slug);
         c.setParent(parent);
+        // A sub-category is always for the same people as its parent.
+        if (parent != null) {
+            c.setAudience(parent.getAudience());
+        } else if (r.audience() != null) {
+            c.setAudience(Audience.parse(r.audience()));
+        }
         c.setImageUrl(blankToNull(r.imageUrl()));
         c.setDescription(blankToNull(r.description()));
         if (r.sortOrder() != null) {

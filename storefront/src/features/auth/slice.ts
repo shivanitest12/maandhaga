@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit'
-import { authApi, type RegisterPayload } from '../../api/auth'
+import { authApi } from '../../api/auth'
 import { refreshSession, toApiError } from '../../api/client'
 import type { AuthResponse, FieldError, UserDto } from '../../types/api'
 
@@ -26,7 +26,7 @@ export const bootstrapSession = createAsyncThunk('auth/bootstrap', async (_: voi
   }
 })
 
-/** Serializable failure of a sign-in/registration attempt (what forms render). */
+/** Serializable failure of a sign-in/sign-up attempt (what forms render). */
 export interface AuthFailure {
   status: number
   code: string
@@ -53,11 +53,12 @@ export const login = createAsyncThunk<UserDto, { email: string; password: string
   },
 )
 
-export const register = createAsyncThunk<UserDto, RegisterPayload, { rejectValue: AuthFailure }>(
-  'auth/register',
+/** Sign-up step 3: choose the password for a verified e-mail. Creates the account and starts the session. */
+export const completeSignup = createAsyncThunk<UserDto, { signupToken: string; password: string }, { rejectValue: AuthFailure }>(
+  'auth/completeSignup',
   async (p, { dispatch, rejectWithValue }) => {
     try {
-      const auth = await authApi.register({ ...p, name: p.name.trim(), email: p.email.trim(), phone: p.phone?.trim() || undefined })
+      const auth = await authApi.signupComplete(p.signupToken, p.password)
       dispatch(authActions.sessionStarted(auth))
       return auth.user
     } catch (e) {

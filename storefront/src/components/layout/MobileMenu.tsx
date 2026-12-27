@@ -1,17 +1,16 @@
 import { Link } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../app/hooks'
-import { useSiteConfig } from '../../app/siteConfigContext'
 import { logout, selectIsAuthenticated } from '../../features/auth/slice'
 import { Drawer } from '../common/Drawer'
 import { SmartLink } from '../common/SmartLink'
+import { useHeaderMenu } from './headerMenu'
 
 const row = 'block w-full border-b border-nude/60 px-5 py-4 text-left text-sm uppercase tracking-[0.16em] text-charcoal hover:bg-beige'
 
 export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { config } = useSiteConfig()
   const dispatch = useAppDispatch()
   const authenticated = useAppSelector(selectIsAuthenticated)
-  const menu = config.menus.HEADER.length > 0 ? config.menus.HEADER : [{ label: 'Shop', url: '/shop', openInNewTab: false }]
+  const menu = useHeaderMenu()
 
   return (
     <Drawer open={open} onClose={onClose} title="Menu" side="left">

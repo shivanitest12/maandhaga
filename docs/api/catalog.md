@@ -29,7 +29,9 @@ Public. Category tree, active categories only, children nested, `productCount` =
     "description": "Everyday and occasion kurtis.", "sortOrder": 10, "active": true, "showOnHome": true,
     "productCount": 3, "children": [] } ] }
 ```
-(`parentId` is present on child nodes.)
+(`parentId` is present on child nodes.) Each node also has `audience`: `"women"` or `"men"`.
+
+**Women / Men.** `GET /products`, `GET /products/suggest` and `GET /home` take an optional `audience=women|men`; omitted means everything. A product belongs to its category's audience. Related products stay within the product's audience.
 
 ### GET /products
 Public. Query parameters (all optional):
@@ -37,6 +39,7 @@ Public. Query parameters (all optional):
 | Param | Meaning |
 |---|---|
 | `q` | search text; every word must occur in name or description (case-insensitive, partial words work); max 100 chars |
+| `audience` | `women` \| `men` |
 | `category` | category slug; includes all active sub-categories; unknown slug gives an empty page |
 | `minPrice`, `maxPrice` | sale price range (inclusive); min > max gives 400 `INVALID_PRICE_RANGE` |
 | `size` | size label(s), e.g. `size=M` or `size=M,L` or repeated; OR within the filter |
@@ -71,7 +74,7 @@ Public. Filter options of the ACTIVE catalog (sizes and colours used by active v
             "minPrice": 549.00, "maxPrice": 9499.00 } }
 ```
 
-### GET /products/suggest?q=
+### GET /products/suggest?q=&audience=
 Public. Autosuggest; needs `q` of at least 2 characters (otherwise `[]`), max 8 results, best sellers first.
 
 ```json
@@ -236,12 +239,12 @@ and are registered in `media_assets` (folder `products`). Other errors: 404 `IMA
 |---|---|
 | `GET /admin/categories` | flat list incl. inactive, `productCount` = products directly in it |
 | `GET /admin/categories/{id}` | one |
-| `POST /admin/categories` (201), `PUT /admin/categories/{id}` | `{ "name": "Dupattas", "slug": null, "parentId": null, "imageUrl": null, "description": "...", "sortOrder": 7, "active": true, "showOnHome": true }`; blank slug on create is generated, on update the current one is kept; 409 `SLUG_TAKEN`; 400 `INVALID_PARENT` (cycle); 404 `CATEGORY_NOT_FOUND` |
+| `POST /admin/categories` (201), `PUT /admin/categories/{id}` | `{ "name": "Dupattas", "slug": null, "parentId": null, "imageUrl": null, "description": "...", "sortOrder": 7, "active": true, "showOnHome": true, "audience": "women" }`; `audience` is `women` \| `men`, and a sub-category takes its parent's; blank slug on create is generated, on update the current one is kept; 409 `SLUG_TAKEN`; 400 `INVALID_PARENT` (cycle); 404 `CATEGORY_NOT_FOUND` |
 | `DELETE /admin/categories/{id}` | 409 `CATEGORY_IN_USE` while it has products or sub-categories |
 | `GET /admin/sizes`, `POST` (201), `PUT /admin/sizes/{id}`, `DELETE` | `{ "label": "XL", "sortOrder": 50 }` (label upper-cased, unique: 409 `SIZE_EXISTS`; omitted sortOrder appends); response `{ id, label, sortOrder }`; delete 409 `SIZE_IN_USE` |
 | `GET /admin/colors`, `POST` (201), `PUT /admin/colors/{id}`, `DELETE` | `{ "name": "Rose", "hexCode": "#E8A0B4" }` (hex `#RRGGBB`, stored upper-case; 409 `COLOR_EXISTS`); response `{ id, name, hexCode }`; delete 409 `COLOR_IN_USE` |
 
-Category response: `{ id, name, slug, parentId, imageUrl, description, sortOrder, active, showOnHome, productCount, children: [] }`.
+Category response: `{ id, name, slug, parentId, imageUrl, description, sortOrder, active, showOnHome, audience, productCount, children: [] }`.
 
 ### Inventory
 
@@ -286,6 +289,6 @@ call the service and handle `OUT_OF_STOCK`. After a failed call the in-memory ro
 ## Dev data
 
 `com.maandhaga.seed.ProductDevDataSeeder` (profile `dev`, `@Order(20)` so other dev seeders, e.g. collections, can run after it):
-24 sample products over the 8 categories (idempotent per slug), 2-3 `/placeholders/product-N.svg` images each, sizes/colours/stock,
+32 sample products (24 women's, 8 men's) over 11 categories (idempotent per slug), 2-3 `/placeholders/product-N.svg` images each, sizes/colours/stock,
 MRP vs sale price, fabric and care text, featured/new/festive flags, varied `sold_count`, some low-stock variants and one out-of-stock variant;
-also sets `/placeholders/category-<slug>.svg` on categories without an image.
+also sets an image on categories without one. Men's samples use one `/placeholders/men-N.svg` drawing each.

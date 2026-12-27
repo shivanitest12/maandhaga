@@ -21,6 +21,7 @@ const schema = z.object({
   sortOrder: z.string().refine((v) => v.trim() === '' || /^\d+$/.test(v.trim()), 'Use a whole number, 0 or more'),
   active: z.boolean(),
   showOnHome: z.boolean(),
+  audience: z.enum(['women', 'men']),
 })
 type FormValues = z.infer<typeof schema>
 
@@ -36,6 +37,7 @@ function toCategoryInput(v: FormValues): CategoryInput {
     sortOrder: v.sortOrder.trim() === '' ? null : Number(v.sortOrder),
     active: v.active,
     showOnHome: v.showOnHome,
+    audience: v.audience,
   }
 }
 
@@ -69,6 +71,7 @@ function CategoryForm({ category, all, onClose, onSaved }: Omit<Props, 'open'>) 
       sortOrder: category ? String(category.sortOrder) : '',
       active: category?.active ?? true,
       showOnHome: category?.showOnHome ?? false,
+      audience: category?.audience ?? 'women',
     },
   })
 
@@ -101,6 +104,10 @@ function CategoryForm({ category, all, onClose, onSaved }: Omit<Props, 'open'>) 
               {`${'– '.repeat(p.depth)}${p.name}`}
             </option>
           ))}
+        </SelectField>
+        <SelectField label="For" hint="Women or Men. A sub-category always follows its parent." {...register('audience')}>
+          <option value="women">Women</option>
+          <option value="men">Men</option>
         </SelectField>
         <TextAreaField label="Description" rows={3} error={errors.description?.message} {...register('description')} />
         <ImageField label="Category image" value={watch('imageUrl')} onChange={(url) => setValue('imageUrl', url, { shouldDirty: true })} error={errors.imageUrl?.message} />

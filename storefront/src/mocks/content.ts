@@ -1,7 +1,7 @@
 /** `GET /site/config` and `GET /home` of the mock (docs/api/cms.md, docs/api/catalog.md). */
-import type { HomeData, HomeSection } from '../types/catalog'
+import type { Audience, HomeData, HomeSection } from '../types/catalog'
 import type { MenuLink, SiteConfig } from '../types/site'
-import { COLLECTIONS, FESTIVE_BANNERS, HERO_BANNERS, PRODUCT_BY_ID, PRODUCTS, PROMO_BANNERS, TESTIMONIALS } from './catalogData'
+import { COLLECTIONS, FESTIVE_BANNERS, HERO_BANNERS, MEN_HERO_BANNERS, PRODUCT_BY_ID, PRODUCTS, PROMO_BANNERS, TESTIMONIALS, audienceOf, type CatalogProduct } from './catalogData'
 import { BUSINESS } from './pricing'
 import { categoryNodes, productCard, type Stock } from './views'
 
@@ -51,17 +51,35 @@ export function siteConfig(): SiteConfig {
   }
 }
 
-export function homeData(stock: Stock): HomeData {
+/** Alternates the two lists, so the "everything" view shows women's and men's items side by side. */
+function interleave<T>(a: T[], b: T[]): T[] {
+  return Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]])
+    .flat()
+    .filter((x) => x !== undefined)
+}
+
+export function homeData(stock: Stock, audience?: Audience): HomeData {
+  /** One audience: its own items. No audience: both, mixed. */
+  const pick = <T>(items: T[], of: (item: T) => Audience): T[] => {
+    const women = items.filter((i) => of(i) === 'women')
+    const men = items.filter((i) => of(i) === 'men')
+    return audience === 'women' ? women : audience === 'men' ? men : interleave(women, men)
+  }
+  const ofProduct = (p: CatalogProduct) => audienceOf(p.categoryId)
+  const bySold = (a: CatalogProduct, b: CatalogProduct) => b.soldCount - a.soldCount
+
   const newest = [...PRODUCTS].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  const flagged = newest.filter((p) => p.newArrival)
-  const newArrivals = [...flagged, ...newest.filter((p) => !p.newArrival)].slice(0, 8)
-  const bestSellers = [...PRODUCTS].sort((a, b) => b.soldCount - a.soldCount).slice(0, 8)
-  const festive = PRODUCTS.filter((p) => p.festive)
-    .sort((a, b) => b.soldCount - a.soldCount)
-    .slice(0, 8)
+  const flagged = [...newest.filter((p) => p.newArrival), ...newest.filter((p) => !p.newArrival)]
+  const newArrivals = pick(flagged, ofProduct).slice(0, 8)
+  const bestSellers = pick([...PRODUCTS].sort(bySold), ofProduct).slice(0, 8)
+  const festive = pick(PRODUCTS.filter((p) => p.festive).sort(bySold), ofProduct).slice(0, 8)
+  const collections = COLLECTIONS.filter((c) => !audience || ofProduct(PRODUCT_BY_ID.get(c.productIds[0])!) === audience)
+  const heroBanners = audience === 'men' ? MEN_HERO_BANNERS : audience === 'women' ? HERO_BANNERS : [...HERO_BANNERS, ...MEN_HERO_BANNERS]
+  // The festive banner and the testimonials are about women's wear, so the men's view leaves them out.
+  const festiveBanners = audience === 'men' ? [] : FESTIVE_BANNERS
 
   const sections: HomeSection[] = [
-    { key: 'categories', title: 'Shop by Category', subtitle: 'Find your perfect style', sortOrder: 10, config: { limit: 8 }, data: categoryNodes() },
+    { key: 'categories', title: 'Shop by Category', subtitle: 'Find your perfect style', sortOrder: 10, config: { limit: 8 }, data: pick(categoryNodes(), (c) => c.audience ?? 'women') },
     { key: 'new_arrivals', title: 'New Arrivals', subtitle: 'Fresh from our latest collection', sortOrder: 20, config: { limit: 8 }, data: newArrivals.map((p) => productCard(p, stock)) },
     { key: 'best_sellers', title: 'Best Sellers', subtitle: 'Loved by our customers', sortOrder: 30, config: { limit: 8 }, data: bestSellers.map((p) => productCard(p, stock)) },
     {
@@ -70,7 +88,7 @@ export function homeData(stock: Stock): HomeData {
       subtitle: 'Edits for every occasion',
       sortOrder: 40,
       config: { limit: 4 },
-      data: COLLECTIONS.map((c) => ({
+      data: collections.map((c) => ({
         id: c.id,
         name: c.name,
         slug: c.slug,
@@ -85,10 +103,10 @@ export function homeData(stock: Stock): HomeData {
       subtitle: 'Dressed for celebration',
       sortOrder: 50,
       config: { limit: 8 },
-      data: { banners: FESTIVE_BANNERS, products: festive.map((p) => productCard(p, stock)) },
+      data: { banners: festiveBanners, products: festive.map((p) => productCard(p, stock)) },
     },
-    { key: 'testimonials', title: 'Words from Our Customers', subtitle: 'Stories from the MAANDHAGA circle', sortOrder: 60, config: { limit: 6 }, data: TESTIMONIALS },
+    { key: 'testimonials', title: 'Words from Our Customers', subtitle: 'Stories from the MAANDHAGA circle', sortOrder: 60, config: { limit: 6 }, data: audience === 'men' ? [] : TESTIMONIALS },
     { key: 'newsletter', title: 'Stay in Touch', subtitle: 'Subscribe for new arrivals and offers', sortOrder: 70, config: {}, data: {} },
   ]
-  return { heroBanners: HERO_BANNERS, festiveBanners: FESTIVE_BANNERS, promoBanners: PROMO_BANNERS, sections }
+  return { heroBanners, festiveBanners, promoBanners: PROMO_BANNERS, sections }
 }

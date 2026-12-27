@@ -57,7 +57,7 @@ public class ProductDevDataSeeder implements ApplicationRunner {
     private static final String[] SET_SIZES = {"S", "M", "L", "XL"};
     private static final String[] FREE = {"FREE"};
 
-    /** flags: F featured, N new arrival, V festive. imgs are numbers of /placeholders/product-N.svg (1..12), or 101..116 for the real photos /placeholders/look-N.jpg. */
+    /** flags: F featured, N new arrival, V festive. imgs are numbers of /placeholders/product-N.svg (1..12), 101..116 for the photos /placeholders/look-N.jpg, or 201..208 for the drawings /placeholders/men-N.svg. */
     private record Seed(String name, String category, int mrp, int sale, String fabric, String care, String flags,
             int sold, int[] imgs, String[] sizes, String[] colors, String description) {
     }
@@ -134,7 +134,31 @@ public class ProductDevDataSeeder implements ApplicationRunner {
                     "A sheer organza saree with scattered embroidery and a scalloped border, made for evenings."),
             new Seed("Black Sequin Stripe Saree", "sarees", 4999, 3499, "Georgette with sequins", DELICATE_CARE, "N", 37,
                     new int[] {116, 114}, FREE, new String[] {"Black", "Gold"},
-                    "A black georgette saree with a sequin stripe pallu and a contrast border."));
+                    "A black georgette saree with a sequin stripe pallu and a contrast border."),
+            new Seed("Cotton Solid Kurta", "mens-kurtas", 1499, 999, "Cotton", COTTON_CARE, "N", 96,
+                    new int[] {201}, SET_SIZES, new String[] {"Teal", "Mustard", "Maroon"},
+                    "A cotton kurta with a mandarin collar and side pockets."),
+            new Seed("Silk Blend Festive Kurta", "mens-kurtas", 2499, 1899, "Silk blend", SILK_CARE, "V", 61,
+                    new int[] {202}, SET_SIZES, new String[] {"Maroon", "Gold"},
+                    "A silk blend kurta with a textured weave and a concealed placket."),
+            new Seed("Ivory Kurta Pyjama Set", "kurta-pyjama-sets", 2999, 2199, "Cotton silk", DELICATE_CARE, "F", 84,
+                    new int[] {203}, SET_SIZES, new String[] {"Ivory", "Gold"},
+                    "A straight kurta with a matching churidar-style pyjama."),
+            new Seed("Printed Cotton Kurta Set", "kurta-pyjama-sets", 2299, 1699, "Cotton", COTTON_CARE, "N", 47,
+                    new int[] {204}, SET_SIZES, new String[] {"Blue", "Teal"},
+                    "A block print kurta with a plain drawstring pyjama."),
+            new Seed("Jacquard Nehru Jacket", "nehru-jackets", 2999, 2299, "Jacquard", DELICATE_CARE, "", 53,
+                    new int[] {205}, SET_SIZES, new String[] {"Navy", "Maroon"},
+                    "A woven jacquard Nehru jacket with a lined interior."),
+            new Seed("Linen Nehru Jacket", "nehru-jackets", 2499, 1799, "Linen blend", COTTON_CARE, "", 38,
+                    new int[] {206}, SET_SIZES, new String[] {"Olive", "Black"},
+                    "A light linen blend jacket that sits well over any kurta."),
+            new Seed("Embroidered Wedding Sherwani", "sherwanis", 12999, 9999, "Art silk", SILK_CARE, "V", 22,
+                    new int[] {207}, SET_SIZES, new String[] {"Red", "Gold"},
+                    "A full-length sherwani with embroidery at the collar and cuffs."),
+            new Seed("Velvet Reception Sherwani", "sherwanis", 14999, 11499, "Velvet", SILK_CARE, "", 17,
+                    new int[] {208}, SET_SIZES, new String[] {"Navy", "Black"},
+                    "A velvet sherwani with antique gold buttons."));
 
     /** Per-product stock of the first variants (index in SEEDS); later variants get the default formula. */
     private static final Map<Integer, int[]> STOCK_OVERRIDES = Map.of(
@@ -230,7 +254,8 @@ public class ProductDevDataSeeder implements ApplicationRunner {
             ProductImage image = new ProductImage();
             image.setProduct(p);
             int img = s.imgs()[k];
-            image.setUrl(img >= 101 ? "/placeholders/look-" + (img - 100) + ".jpg" : "/placeholders/product-" + img + ".svg");
+            image.setUrl(img >= 201 ? "/placeholders/men-" + (img - 200) + ".svg"
+                    : img >= 101 ? "/placeholders/look-" + (img - 100) + ".jpg" : "/placeholders/product-" + img + ".svg");
             image.setAltText(s.name() + " - view " + (k + 1));
             image.setSortOrder(k);
             image.setPrimary(k == 0);

@@ -269,7 +269,7 @@ class AuthFlowIntegrationTest extends AbstractIntegrationTest {
     void registrationValidationErrorsListTheFields() throws Exception {
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(Map.of(
-                                "name", " ", "email", "not-an-email", "phone", "12345", "password", "weak"))))
+                                "name", " ", "email", "not-an-email", "phone", "12345", "password", "a".repeat(73)))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"))
@@ -322,8 +322,8 @@ class AuthFlowIntegrationTest extends AbstractIntegrationTest {
         PasswordResetToken stored = resetTokens.findByTokenHash(TokenHasher.sha256(raw)).orElseThrow();
         assertThat(Duration.between(Instant.now(), stored.getExpiresAt()).toMinutes()).isBetween(28L, 30L);
 
-        // weak new password is rejected without consuming the token
-        MvcResult weak = postJson("/api/v1/auth/reset-password", Map.of("token", raw, "newPassword", "weak"));
+        // over-long new password is rejected without consuming the token
+        MvcResult weak = postJson("/api/v1/auth/reset-password", Map.of("token", raw, "newPassword", "a".repeat(73)));
         assertThat(weak.getResponse().getStatus()).isEqualTo(400);
         assertThat(errorCode(weak)).isEqualTo("VALIDATION_FAILED");
 
@@ -411,9 +411,9 @@ class AuthFlowIntegrationTest extends AbstractIntegrationTest {
                         .content("{\"currentPassword\":\"Nope12345\",\"newPassword\":\"Brand0New\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("INVALID_CURRENT_PASSWORD"));
-        // weak new password
+        // over-long new password
         mvc.perform(put("/api/v1/me/password").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"short\"}"))
+                        .content("{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"" + "a".repeat(73) + "\"}"))
                 .andExpect(status().isBadRequest());
 
         MvcResult changed = mvc.perform(put("/api/v1/me/password").header("Authorization", auth)

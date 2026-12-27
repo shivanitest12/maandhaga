@@ -57,7 +57,8 @@ public class CatalogMapper {
     public CategoryDto toCategory(Category c, long productCount, List<CategoryDto> children) {
         Long parentId = c.getParent() == null ? null : c.getParent().getId();
         return new CategoryDto(c.getId(), c.getName(), c.getSlug(), parentId, c.getImageUrl(), c.getDescription(),
-                c.getSortOrder(), c.isActive(), c.isShowOnHome(), productCount, children);
+                c.getSortOrder(), c.isActive(), c.isShowOnHome(), c.getAudience().key(),
+                productCount, children);
     }
 
     public SizeDto toSize(ProductSize s) {

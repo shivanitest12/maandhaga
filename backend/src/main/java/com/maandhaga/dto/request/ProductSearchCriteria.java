@@ -18,5 +18,12 @@ public record ProductSearchCriteria(
         Boolean inStock,
         String sort,
         int page,
-        int limit) {
+        int limit,
+        String audience) {
+
+    /** A search over everything. */
+    public ProductSearchCriteria(String q, String category, BigDecimal minPrice, BigDecimal maxPrice,
+            List<String> sizes, List<String> colors, Boolean inStock, String sort, int page, int limit) {
+        this(q, category, minPrice, maxPrice, sizes, colors, inStock, sort, page, limit, null);
+    }
 }

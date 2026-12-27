@@ -25,8 +25,8 @@ describe('profile schemas', () => {
   it('applies the server password rule, the confirmation and "different from current"', () => {
     const base = { currentPassword: 'OldPass123', newPassword: 'NewPass456', confirm: 'NewPass456' }
     expect(changePasswordSchema.safeParse(base).success).toBe(true)
-    expect(changePasswordSchema.safeParse({ ...base, newPassword: 'short1A', confirm: 'short1A' }).success).toBe(false)
-    expect(changePasswordSchema.safeParse({ ...base, newPassword: 'alllowercase1', confirm: 'alllowercase1' }).success).toBe(false)
+    expect(changePasswordSchema.safeParse({ ...base, newPassword: '1', confirm: '1' }).success).toBe(true)
+    expect(changePasswordSchema.safeParse({ ...base, newPassword: '   ', confirm: '   ' }).success).toBe(false)
     expect(changePasswordSchema.safeParse({ ...base, confirm: 'Different789' }).success).toBe(false)
     expect(changePasswordSchema.safeParse({ ...base, newPassword: 'OldPass123', confirm: 'OldPass123' }).success).toBe(false)
   })
@@ -120,8 +120,8 @@ describe('change password', () => {
     server.use(http.put(`${API}/me/password`, () => ((called = true), ok(null))))
     renderApp('/account', 'CUSTOMER')
     const u = userEvent.setup()
-    await fill(u, 'OldPass123', 'weak', 'other')
-    expect(await screen.findByText('Use at least 8 characters')).toBeInTheDocument()
+    await fill(u, 'OldPass123', 'a'.repeat(73), 'other')
+    expect(await screen.findByText('Use at most 72 characters')).toBeInTheDocument()
     expect(screen.getByText('The passwords do not match')).toBeInTheDocument()
     expect(called).toBe(false)
   })

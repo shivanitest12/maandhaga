@@ -119,7 +119,6 @@ function PasswordForm() {
           label="New password"
           type="password"
           autoComplete="new-password"
-          hint="At least 8 characters with an upper-case letter, a lower-case letter and a number."
           error={errors.newPassword?.message}
           {...register('newPassword')}
         />

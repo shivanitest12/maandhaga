@@ -8,6 +8,13 @@ public interface MailService {
 
     void sendWelcome(String email, String name);
 
+    /**
+     * The 6-digit sign-up verification code.
+     *
+     * @param validMinutes how long the code works, shown in the mail
+     */
+    void sendSignupOtp(String email, String name, String code, long validMinutes);
+
     /** @param resetUrl the complete link (including the token) the customer should open */
     void sendPasswordReset(String email, String name, String resetUrl);
 

@@ -7,11 +7,12 @@ import type { AuthResponse, UserDto } from '../types/api'
 import type { Review } from '../types/catalog'
 import type { Quote } from '../types/checkout'
 import type { ReturnCreateBody } from '../features/returns/types'
-import { CMS_PAGES, PRODUCTS, PRODUCT_BY_ID, PRODUCT_BY_SLUG, SEED_REVIEWS, filterOptions } from './catalogData'
+import { CMS_PAGES, PRODUCTS, PRODUCT_BY_ID, PRODUCT_BY_SLUG, SEED_REVIEWS, audienceOf, filterOptions } from './catalogData'
+import { parseAudience } from '../utils/audience'
 import { queryProducts } from './catalogQuery'
 import { addItem, applyCoupon, cartDto, cartOf, clearCart, mergeGuestCart, removeItem, setQuantity } from './cartService'
 import { homeData, siteConfig } from './content'
-import { getDb, type MockUser, type StoredAddress } from './db'
+import { getDb, saveDb, type MockUser, type StoredAddress } from './db'
 import { ApiFail, badRequest, business, conflict, fieldError, invalid, notFound } from './errors'
 import { created, pageOf, route, unhandledApi, Reply } from './mockHttp'
 import { mockNotice } from './notice'
@@ -30,7 +31,7 @@ import {
   usageOf,
 } from './orderService'
 import { BUSINESS, inr, priceLines } from './pricing'
-import { WEAK_PASSWORD, isEmail, isStrongPassword, normalizeEmail, normalizePhone, parseAddress, str } from './validators'
+import { WEAK_PASSWORD, isEmail, isValidPassword, normalizeEmail, normalizePhone, parseAddress, str } from './validators'
 import { categoryNodes, productCard, productDetail } from './views'
 
 // ---- helpers ---------------------------------------------------------------------------------------------------------
@@ -80,7 +81,8 @@ function productBySlug(slug: string) {
 // ---- auth ------------------------------------------------------------------------------------------------------------
 
 const authHandlers = [
-  route('post', '/auth/register', async (c) => {
+  // Sign-up in three steps, as on the real server: mail a code, check it, choose a password.
+  route('post', '/auth/signup/request-otp', async (c) => {
     const b = await c.body()
     const name = str(b.name)
     const email = normalizeEmail(b.email)
@@ -90,21 +92,50 @@ const authHandlers = [
     if (!email) errors.push(fieldError('email', 'Email is required'))
     else if (!isEmail(email)) errors.push(fieldError('email', 'Enter a valid email address'))
     if (phone === null) errors.push(fieldError('phone', 'Enter a valid 10-digit Indian mobile number'))
-    if (!isStrongPassword(b.password)) errors.push(fieldError('password', WEAK_PASSWORD))
     if (errors.length > 0) throw invalid(...errors)
     const db = getDb()
+    if (db.users.some((u) => u.email === email)) throw conflict('EMAIL_ALREADY_REGISTERED', 'This email is already registered. Please sign in.')
+    if (phone && db.users.some((u) => u.phone === phone)) throw conflict('PHONE_ALREADY_REGISTERED', 'This mobile number is already registered. Please sign in.')
+    const code = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')
+    ;(db.signups ??= {})[email] = { name, phone: phone ?? undefined, code, expiresAt: Date.now() + 10 * 60_000, attempts: 0 }
+    mockNotice({ message: `Demo mode: no e-mail is sent. The verification code for ${email} is ${code}.` })
+    return null
+  }),
+
+  route('post', '/auth/signup/verify-otp', async (c) => {
+    const b = await c.body()
+    const pending = getDb().signups?.[normalizeEmail(b.email)]
+    const bad = () => badRequest('INVALID_OTP', 'That code is not correct, or it has expired. Request a new one.')
+    if (!pending || pending.expiresAt < Date.now() || pending.attempts >= 5) throw bad()
+    if (str(b.otp) !== pending.code) {
+      pending.attempts++
+      saveDb() // a failed request is not saved automatically, but the wrong guess must count
+      throw bad()
+    }
+    pending.token = `mock-signup-${Math.random().toString(36).slice(2, 12)}`
+    return { signupToken: pending.token, expiresIn: 900 }
+  }),
+
+  route('post', '/auth/signup/complete', async (c) => {
+    const b = await c.body()
+    if (!isValidPassword(b.password)) throw invalid(fieldError('password', WEAK_PASSWORD))
+    const db = getDb()
+    const found = Object.entries(db.signups ?? {}).find(([, s]) => s.token && s.token === str(b.signupToken))
+    if (!found) throw badRequest('INVALID_SIGNUP_TOKEN', 'Your e-mail verification has expired. Please start again.')
+    const [email, pending] = found
     if (db.users.some((u) => u.email === email)) throw conflict('EMAIL_ALREADY_REGISTERED', 'An account with this email already exists.')
     const user: MockUser = {
       id: nextId(db, 'user'),
-      name,
+      name: pending.name,
       email,
-      phone: phone ?? undefined,
+      phone: pending.phone,
       password: b.password as string,
       roles: ['CUSTOMER'],
-      emailVerified: false,
+      emailVerified: true,
       createdAt: new Date().toISOString(),
     }
     db.users.push(user)
+    delete db.signups![email]
     db.session = { userId: user.id }
     return created(authResponse(user))
   }),
@@ -152,7 +183,7 @@ const authHandlers = [
 
   route('post', '/auth/reset-password', async (c) => {
     const b = await c.body()
-    if (!isStrongPassword(b.newPassword)) throw invalid(fieldError('newPassword', WEAK_PASSWORD))
+    if (!isValidPassword(b.newPassword)) throw invalid(fieldError('newPassword', WEAK_PASSWORD))
     const db = getDb()
     const token = str(b.token)
     const userId = db.resetTokens[token]
@@ -182,6 +213,9 @@ const accountHandlers = [
       if (phone === null) errors.push(fieldError('phone', 'Enter a valid 10-digit Indian mobile number'))
       if (errors.length > 0) throw invalid(...errors)
       c.user.name = name
+      if (phone && phone !== c.user.phone && getDb().users.some((u) => u.phone === phone)) {
+        throw conflict('PHONE_ALREADY_REGISTERED', 'This mobile number is used by another account')
+      }
       c.user.phone = phone ?? undefined
       return userDto(c.user)
     },
@@ -193,7 +227,7 @@ const accountHandlers = [
     '/me/password',
     async (c) => {
       const b = await c.body()
-      if (!isStrongPassword(b.newPassword)) throw invalid(fieldError('newPassword', WEAK_PASSWORD))
+      if (!isValidPassword(b.newPassword)) throw invalid(fieldError('newPassword', WEAK_PASSWORD))
       if (b.currentPassword !== c.user.password) throw badRequest('INVALID_CURRENT_PASSWORD', 'Your current password is incorrect.')
       c.user.password = b.newPassword as string
       return authResponse(c.user)
@@ -270,7 +304,7 @@ const accountHandlers = [
 // ---- catalogue and content (public) ----------------------------------------------------------------------------------
 
 const catalogHandlers = [
-  route('get', '/home', () => homeData(getDb().stock)),
+  route('get', '/home', (c) => homeData(getDb().stock, parseAudience(c.query.get('audience')))),
   route('get', '/site/config', () => siteConfig()),
   route('get', '/categories', () => categoryNodes()),
 
@@ -294,7 +328,9 @@ const catalogHandlers = [
   route('get', '/products/suggest', (c) => {
     const q = (c.query.get('q') ?? '').trim().toLowerCase()
     if (q.length < 2) return []
+    const audience = parseAudience(c.query.get('audience'))
     return [...PRODUCTS]
+      .filter((p) => !audience || audienceOf(p.categoryId) === audience)
       .filter((p) => p.name.toLowerCase().includes(q))
       .sort((a, b) => b.soldCount - a.soldCount)
       .slice(0, 8)
@@ -309,7 +345,7 @@ const catalogHandlers = [
     const product = productBySlug(c.params.slug)
     const limit = Math.min(24, Math.max(1, Number(c.query.get('limit') ?? 8) || 8))
     const stock = getDb().stock
-    const others = PRODUCTS.filter((p) => p.id !== product.id).sort((a, b) => b.soldCount - a.soldCount)
+    const others = PRODUCTS.filter((p) => p.id !== product.id && audienceOf(p.categoryId) === audienceOf(product.categoryId)).sort((a, b) => b.soldCount - a.soldCount)
     const ordered = [...others.filter((p) => p.categoryId === product.categoryId), ...others.filter((p) => p.categoryId !== product.categoryId)]
     return ordered.slice(0, limit).map((p) => productCard(p, stock))
   }),
