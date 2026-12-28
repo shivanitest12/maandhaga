@@ -72,6 +72,8 @@ export interface DbState {
   newsletter: string[]
   /** `<userId>:<Idempotency-Key>` -> order number */
   idempotency: Record<string, string>
+  /** sign-ups waiting for their e-mail code, keyed by e-mail (optional: state saved before this existed lacks it) */
+  signups?: Record<string, { name: string; phone?: string; code: string; expiresAt: number; attempts: number; token?: string }>
   /** password reset token -> user id */
   resetTokens: Record<string, number>
 }

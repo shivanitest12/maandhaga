@@ -14,7 +14,7 @@ const PRODUCT_STATUSES = ['DRAFT', 'ACTIVE', 'ARCHIVED']
 
 // ---- categories ------------------------------------------------------------------------------------------------------
 
-type CategoryBody = { name?: string; slug?: string | null; parentId?: number | null; imageUrl?: string | null; description?: string | null; sortOrder?: number | null; active?: boolean; showOnHome?: boolean }
+type CategoryBody = { name?: string; slug?: string | null; parentId?: number | null; imageUrl?: string | null; description?: string | null; sortOrder?: number | null; active?: boolean; showOnHome?: boolean; audience?: 'women' | 'men' }
 
 function categoryFields(db: Db, body: CategoryBody, selfId?: number) {
   const c = new Checks()
@@ -63,6 +63,7 @@ export const categoryHandlers = [
       sortOrder: isNum(body.sortOrder) ? body.sortOrder : Math.max(0, ...ctx.db.categories.map((x) => x.sortOrder)) + 10,
       active: body.active !== false,
       showOnHome: body.showOnHome === true,
+      audience: body.audience ?? 'women',
     }
     ctx.db.categories.push(category)
     return created(categoryView(ctx.db, category))
@@ -87,6 +88,7 @@ export const categoryHandlers = [
       sortOrder: isNum(body.sortOrder) ? body.sortOrder : category.sortOrder,
       active: body.active !== false,
       showOnHome: body.showOnHome === true,
+      audience: body.audience ?? 'women',
     })
     return categoryView(ctx.db, category)
   }),

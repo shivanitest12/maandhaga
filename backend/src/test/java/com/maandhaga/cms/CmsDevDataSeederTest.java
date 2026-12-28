@@ -89,8 +89,9 @@ class CmsDevDataSeederTest extends AbstractCmsApiTest {
         assertThat(testimonialRepository.findAllByOrderBySortOrderAscIdAsc().stream()
                 .filter(t -> t.getAvatarUrl() != null && t.getAvatarUrl().startsWith("/placeholders/avatar-"))
                 .count()).isGreaterThanOrEqualTo(6);
-        assertThat(collectionRepository.count() - collections).isLessThanOrEqualTo(3);
-        for (String slug : List.of("the-festive-edit", "everyday-essentials", "new-this-season")) {
+        assertThat(collectionRepository.count() - collections).isLessThanOrEqualTo(4);
+        for (String slug : List.of("the-festive-edit", "everyday-essentials", "new-this-season",
+                "mens-celebration-edit")) {
             assertThat(collectionRepository.findBySlug(slug)).isPresent();
         }
 

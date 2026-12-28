@@ -15,6 +15,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.maandhaga.entity.Product;
+import com.maandhaga.entity.enums.Audience;
 import com.maandhaga.entity.enums.ProductStatus;
 
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
@@ -57,9 +58,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
             Pageable pageable);
 
     /** Autosuggest by name (pattern is a pre-built lower-case LIKE pattern such as %kur%). */
-    @Query("select p from Product p where p.status = :status and lower(p.name) like :pattern "
+    @Query("select p from Product p where p.status = :status and lower(p.name) like :pattern and p.category.audience in :audiences "
             + "order by p.soldCount desc, p.name asc")
     List<Product> suggestByName(@Param("status") ProductStatus status, @Param("pattern") String pattern,
+            @Param("audiences") Collection<Audience> audiences,
             Pageable pageable);
 
     /**

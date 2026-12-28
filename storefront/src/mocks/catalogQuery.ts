@@ -1,6 +1,7 @@
 /** `GET /products` filtering, sorting and paging (docs/api/catalog.md) over the static catalogue. */
 import type { ProductCardData } from '../types/catalog'
-import { CATEGORIES, PRODUCTS, type CatalogProduct } from './catalogData'
+import { parseAudience } from '../utils/audience'
+import { CATEGORIES, PRODUCTS, audienceOf, type CatalogProduct } from './catalogData'
 import { badRequest } from './errors'
 import { pageOf } from './mockHttp'
 import { availableOf, productCard, type Stock } from './views'
@@ -37,7 +38,10 @@ export function queryProducts(query: URLSearchParams, stock: Stock) {
   const categoryId = category ? CATEGORIES.find((c) => c.slug === category)?.id : undefined
   const words = q.split(/\s+/).filter(Boolean)
 
+  const audience = parseAudience(query.get('audience'))
+
   let found = PRODUCTS.filter((p) => {
+    if (audience && audienceOf(p.categoryId) !== audience) return false
     if (category && p.categoryId !== categoryId) return false
     if (minPrice !== undefined && p.salePrice < minPrice) return false
     if (maxPrice !== undefined && p.salePrice > maxPrice) return false

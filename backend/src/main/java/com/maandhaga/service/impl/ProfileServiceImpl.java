@@ -11,6 +11,7 @@ import com.maandhaga.dto.request.UpdateProfileRequest;
 import com.maandhaga.dto.response.UserDto;
 import com.maandhaga.entity.User;
 import com.maandhaga.exception.BadRequestException;
+import com.maandhaga.exception.ConflictException;
 import com.maandhaga.exception.NotFoundException;
 import com.maandhaga.mapper.UserMapper;
 import com.maandhaga.repository.RefreshTokenRepository;
@@ -47,7 +48,12 @@ public class ProfileServiceImpl implements ProfileService {
     public UserDto update(long userId, UpdateProfileRequest request) {
         User user = load(userId);
         user.setName(request.name().trim());
-        user.setPhone(IndianPhoneValidator.normalize(request.phone()));
+        String phone = IndianPhoneValidator.normalize(request.phone());
+        // only a changed number is checked, so accounts that already share one can still be edited
+        if (phone != null && !phone.equals(user.getPhone()) && users.existsByPhone(phone)) {
+            throw new ConflictException("PHONE_ALREADY_REGISTERED", "This mobile number is used by another account");
+        }
+        user.setPhone(phone);
         return UserMapper.toDto(users.save(user));
     }
 
@@ -58,6 +64,7 @@ public class ProfileServiceImpl implements ProfileService {
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new BadRequestException("INVALID_CURRENT_PASSWORD", "Current password is incorrect");
         }
+        StaffPasswords.check(user, request.newPassword());
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         users.saveAndFlush(user);
         refreshTokens.revokeAllForUser(userId, Instant.now());

@@ -244,6 +244,7 @@ public class AuthServiceImpl implements AuthService {
         Long userId = token.getUser().getId();
         User user = users.findById(userId)
                 .orElseThrow(() -> new BadRequestException("INVALID_RESET_TOKEN", INVALID_RESET));
+        StaffPasswords.check(user, newPassword);
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         users.save(user);
         token.setUsedAt(now);

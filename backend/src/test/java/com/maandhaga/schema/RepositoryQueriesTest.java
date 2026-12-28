@@ -285,7 +285,7 @@ class RepositoryQueriesTest extends AbstractSchemaTest {
         Page<Product> best = productRepository.findByStatusAndSoldCountGreaterThan(ProductStatus.ACTIVE, 0,
                 PageRequest.of(0, 100, Sort.by(Sort.Direction.DESC, "soldCount")));
         assertThat(best.getContent()).extracting(Product::getId).contains(active.getId());
-        assertThat(productRepository.suggestByName(ProductStatus.ACTIVE, "%" + active.getName().toLowerCase() + "%", PageRequest.of(0, 5)))
+        assertThat(productRepository.suggestByName(ProductStatus.ACTIVE, "%" + active.getName().toLowerCase() + "%", java.util.List.of(com.maandhaga.entity.enums.Audience.values()), PageRequest.of(0, 5)))
                 .extracting(Product::getId).containsExactly(active.getId());
         assertThat(productRepository.minSalePrice(ProductStatus.ACTIVE)).isNotNull();
 

@@ -1,7 +1,7 @@
 package com.maandhaga.dto.request;
 
 import com.maandhaga.validation.IndianPhone;
-import com.maandhaga.validation.StrongPassword;
+import com.maandhaga.validation.CustomerPassword;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
@@ -13,5 +13,5 @@ public record RegisterRequest(
         @NotBlank @Size(max = 120) String name,
         @NotBlank @Email @Size(max = 190) String email,
         @IndianPhone String phone,
-        @NotBlank @StrongPassword String password) {
+        @NotBlank @CustomerPassword String password) {
 }

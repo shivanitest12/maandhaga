@@ -48,6 +48,7 @@ export default function CategoriesPage() {
     { key: 'slug', header: 'Slug', cell: (c) => <span className="text-muted">{c.slug}</span>, hideOnMobile: true },
     { key: 'count', header: 'Products', align: 'right', cell: (c) => c.productCount },
     { key: 'active', header: 'Status', cell: (c) => <StatusBadge status={c.active ? 'ACTIVE' : 'INACTIVE'} /> },
+    { key: 'audience', header: 'For', cell: (c) => (c.audience === 'men' ? 'Men' : 'Women'), hideOnMobile: true },
     { key: 'home', header: 'On home', cell: (c) => (c.showOnHome ? 'Yes' : '–'), hideOnMobile: true },
     { key: 'sort', header: 'Order', align: 'right', cell: (c) => c.sortOrder, hideOnMobile: true },
   ]

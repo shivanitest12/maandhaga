@@ -1,4 +1,5 @@
-import type { ProductQuery, ProductSort } from '../../types/catalog'
+import type { Audience, ProductQuery, ProductSort } from '../../types/catalog'
+import { AUDIENCE_PARAM, parseAudience } from '../../utils/audience'
 
 /** Products per page on the shop page (`limit` of GET /products). */
 export const SHOP_PAGE_SIZE = 12
@@ -11,6 +12,7 @@ export const SORT_VALUES: readonly ProductSort[] = ['newest', 'price_asc', 'pric
  * `sort` is null when the visitor has not picked one, so the server default applies (relevance with `q`, else newest).
  */
 export interface ShopState {
+  audience?: Audience
   q: string
   category: string
   minPrice: number | null
@@ -51,6 +53,7 @@ export function parseShopParams(params: URLSearchParams): ShopState {
   const sort = params.get('sort')
   const page = Number.parseInt(params.get('page') ?? '1', 10)
   return {
+    audience: parseAudience(params.get(AUDIENCE_PARAM)),
     q: (params.get('q') ?? '').trim().slice(0, 100),
     category: (params.get('category') ?? '').trim(),
     minPrice: amount(params.get('minPrice')),
@@ -66,6 +69,7 @@ export function parseShopParams(params: URLSearchParams): ShopState {
 /** Default values are left out so the URL stays short and shareable. */
 export function toSearchParams(state: ShopState): URLSearchParams {
   const p = new URLSearchParams()
+  if (state.audience) p.set(AUDIENCE_PARAM, state.audience)
   if (state.q) p.set('q', state.q)
   if (state.category) p.set('category', state.category)
   if (state.minPrice !== null) p.set('minPrice', String(state.minPrice))
@@ -81,6 +85,7 @@ export function toSearchParams(state: ShopState): URLSearchParams {
 /** GET /products query: `limit` is the page size, `size` the size-label filter, `page` 0-based. */
 export function toProductQuery(state: ShopState, limit = SHOP_PAGE_SIZE): ProductQuery {
   return {
+    audience: state.audience,
     q: state.q || undefined,
     category: state.category || undefined,
     minPrice: state.minPrice ?? undefined,

@@ -4,7 +4,7 @@
  * and variant ids are stable across reloads. Only the stock levels are mutable (they live in the mock database).
  * Images are the SVG placeholders the backend serves at /placeholders/** (product-1..12, hero-*, collection-*, ...).
  */
-import type { Banner, ColorOption, ProductFilterOptions, SizeOption, Testimonial } from '../types/catalog'
+import type { Audience, Banner, ColorOption, ProductFilterOptions, SizeOption, Testimonial } from '../types/catalog'
 
 export interface SeedCategory {
   id: number
@@ -12,16 +12,22 @@ export interface SeedCategory {
   slug: string
   code: string
   description: string
+  audience: Audience
+  imageUrl?: string
 }
 
 export const CATEGORIES: SeedCategory[] = [
-  { id: 1, name: 'Kurtis', slug: 'kurtis', code: 'KUR', description: 'Everyday and occasion kurtis in cotton, linen and silk blends.' },
-  { id: 2, name: 'Ethnic Suits', slug: 'ethnic-suits', code: 'SUI', description: 'Salwar, palazzo and straight suit sets with dupattas.' },
-  { id: 3, name: 'Dresses', slug: 'dresses', code: 'DRE', description: 'Easy ethnic-print dresses from A-line to maxi.' },
-  { id: 4, name: 'Co-ord Sets', slug: 'co-ord-sets', code: 'COR', description: 'Matching sets that go from desk to dinner.' },
-  { id: 5, name: 'Sarees', slug: 'sarees', code: 'SAR', description: 'Handloom, silk and cotton sarees with blouse pieces.' },
-  { id: 6, name: 'Festive Collection', slug: 'festive-collection', code: 'FES', description: 'Zari, velvet and sequin pieces for celebrations.' },
-  { id: 7, name: 'Everyday Ethnic Wear', slug: 'everyday-ethnic-wear', code: 'EVD', description: 'Soft, easy-care ethnic wear for every day.' },
+  { id: 1, name: 'Kurtis', slug: 'kurtis', code: 'KUR', description: 'Everyday and occasion kurtis in cotton, linen and silk blends.', audience: 'women' },
+  { id: 2, name: 'Ethnic Suits', slug: 'ethnic-suits', code: 'SUI', description: 'Salwar, palazzo and straight suit sets with dupattas.', audience: 'women' },
+  { id: 3, name: 'Dresses', slug: 'dresses', code: 'DRE', description: 'Easy ethnic-print dresses from A-line to maxi.', audience: 'women' },
+  { id: 4, name: 'Co-ord Sets', slug: 'co-ord-sets', code: 'COR', description: 'Matching sets that go from desk to dinner.', audience: 'women' },
+  { id: 5, name: 'Sarees', slug: 'sarees', code: 'SAR', description: 'Handloom, silk and cotton sarees with blouse pieces.', audience: 'women' },
+  { id: 6, name: 'Festive Collection', slug: 'festive-collection', code: 'FES', description: 'Zari, velvet and sequin pieces for celebrations.', audience: 'women' },
+  { id: 7, name: 'Everyday Ethnic Wear', slug: 'everyday-ethnic-wear', code: 'EVD', description: 'Soft, easy-care ethnic wear for every day.', audience: 'women' },
+  { id: 101, name: "Men's Kurtas", slug: 'mens-kurtas', code: 'MKU', description: 'Cotton and silk blend kurtas for every day and every occasion.', audience: 'men', imageUrl: '/placeholders/category-mens-kurtas.svg' },
+  { id: 102, name: 'Kurta Pyjama Sets', slug: 'kurta-pyjama-sets', code: 'MKS', description: 'Matching kurta and pyjama sets, ready for festivals.', audience: 'men', imageUrl: '/placeholders/category-kurta-pyjama-sets.svg' },
+  { id: 103, name: 'Nehru Jackets', slug: 'nehru-jackets', code: 'MNJ', description: 'Sleeveless bandhgala jackets to layer over a kurta.', audience: 'men', imageUrl: '/placeholders/category-nehru-jackets.svg' },
+  { id: 104, name: 'Sherwanis', slug: 'sherwanis', code: 'MSH', description: 'Sherwanis for weddings and receptions.', audience: 'men', imageUrl: '/placeholders/category-sherwanis.svg' },
 ]
 
 export const SIZES: SizeOption[] = [
@@ -108,6 +114,15 @@ const SEEDS: SeedProduct[] = [
   { name: 'Banarasi Silk Royal Blue Saree', cat: 5, mrp: 7999, sale: 5999, colors: [2, 13], sizes: 'FREE', img: [113, 115], fabric: 'Banarasi silk', care: 'Dry clean only. Store folded in a muslin cloth.', sold: 58, featured: true, festive: true, desc: 'A royal blue Banarasi silk saree with a wide silver zari border and pallu. Comes with an unstitched blouse piece.' },
   { name: 'Organza Embroidered Party Saree', cat: 5, mrp: 6499, sale: 4799, colors: [12, 1], sizes: 'FREE', img: [114, 112], fabric: 'Organza', care: 'Dry clean only. Do not wring.', sold: 44, isNew: true, desc: 'A sheer organza saree with scattered embroidery and a scalloped border. Light, graceful and made for evenings.' },
   { name: 'Black Sequin Stripe Saree', cat: 5, mrp: 4999, sale: 3499, colors: [6, 13], sizes: 'FREE', img: [116, 114], fabric: 'Georgette with sequins', care: 'Dry clean only. Do not iron on the sequins.', sold: 37, isNew: true, desc: 'A black georgette saree with a sequin stripe pallu and a contrast border. Easy to drape, striking to wear.' },
+  // Men (ids 25..32). Images are drawn placeholders, 201..208 -> men-1..8.svg.
+  { name: 'Cotton Solid Kurta', cat: 101, mrp: 1499, sale: 999, colors: [5, 2, 11], sizes: 'S-XXL', img: [201], fabric: 'Cotton', care: MACHINE, sold: 96, isNew: true, desc: 'A plain cotton kurta with a mandarin collar and side pockets.' },
+  { name: 'Silk Blend Festive Kurta', cat: 101, mrp: 2499, sale: 1899, colors: [1, 10], sizes: 'S-XXL', img: [202], fabric: 'Silk blend', care: HAND, sold: 61, festive: true, desc: 'A silk blend kurta with a textured weave and a concealed placket.' },
+  { name: 'Ivory Kurta Pyjama Set', cat: 102, mrp: 2999, sale: 2199, colors: [5, 13], sizes: 'S-XXL', img: [203], fabric: 'Cotton silk', care: HAND, sold: 84, featured: true, desc: 'A straight kurta with a matching churidar-style pyjama.' },
+  { name: 'Printed Cotton Kurta Set', cat: 102, mrp: 2299, sale: 1699, colors: [9, 15], sizes: 'S-XXL', img: [204], fabric: 'Cotton', care: MACHINE, sold: 47, isNew: true, desc: 'A small block print kurta with a plain drawstring pyjama.' },
+  { name: 'Jacquard Nehru Jacket', cat: 103, mrp: 2999, sale: 2299, colors: [2, 1], sizes: 'S-XXL', img: [205], fabric: 'Jacquard', care: HAND, sold: 53, featured: true, desc: 'A woven jacquard Nehru jacket with a lined interior.' },
+  { name: 'Linen Nehru Jacket', cat: 103, mrp: 2499, sale: 1799, colors: [11, 6], sizes: 'S-XXL', img: [206], fabric: 'Linen blend', care: MACHINE, sold: 38, desc: 'A light linen blend jacket that sits well over any kurta.' },
+  { name: 'Embroidered Wedding Sherwani', cat: 104, mrp: 12999, sale: 9999, colors: [5, 1], sizes: 'S-XXL', img: [207], fabric: 'Art silk', care: HAND, sold: 22, festive: true, featured: true, desc: 'A full-length sherwani with tonal embroidery at the collar and cuffs.' },
+  { name: 'Velvet Reception Sherwani', cat: 104, mrp: 14999, sale: 11499, colors: [2, 6], sizes: 'S-XXL', img: [208], fabric: 'Velvet', care: HAND, sold: 17, festive: true, isNew: true, desc: 'A velvet sherwani with antique gold buttons.' },
 ]
 
 export interface CatalogVariant {
@@ -153,6 +168,7 @@ export const slugify = (text: string) =>
     .replace(/^-+|-+$/g, '')
 
 const DAY = 86_400_000
+const WOMEN_COUNT = 24
 
 /** Fixed reference "now" for catalogue timestamps (so ids and ordering never depend on when the page loads). */
 const CATALOG_EPOCH = Date.UTC(2026, 10, 1)
@@ -204,8 +220,9 @@ function buildProducts(): CatalogProduct[] {
       festive: !!s.festive,
       newArrival: !!s.isNew,
       soldCount: s.sold,
-      createdAt: new Date(CATALOG_EPOCH - (SEEDS.length - id) * 3 * DAY).toISOString(),
-      images: s.img.map((n, k) => ({ id: id * 10 + k, url: n >= 101 ? `/placeholders/look-${n - 100}.jpg` : `/placeholders/product-${n}.svg`, altText: `${s.name} - view ${k + 1}`, primary: k === 0, sortOrder: k })),
+      // Men's items are dated in between the women's ones, so "newest" shows a mix of both.
+      createdAt: new Date(CATALOG_EPOCH - (id <= WOMEN_COUNT ? (WOMEN_COUNT - id) * 3 : (SEEDS.length - id) * 9 + 1.5) * DAY).toISOString(),
+      images: s.img.map((n, k) => ({ id: id * 10 + k, url: n >= 201 ? `/placeholders/men-${n - 200}.svg` : n >= 101 ? `/placeholders/look-${n - 100}.jpg` : `/placeholders/product-${n}.svg`, altText: `${s.name} - view ${k + 1}`, primary: k === 0, sortOrder: k })),
       colorIds: s.colors,
       variants,
     }
@@ -256,7 +273,8 @@ const REVIEWERS = ['Priya S.', 'Meera K.', 'Ananya R.', 'Kavya N.', 'Ishita M.',
 export const SEED_REVIEWS: SeedReview[] = PRODUCTS.flatMap((p) => {
   const count = p.id === 12 ? 1 : 1 + ((p.id * 3 + Math.floor(p.soldCount / 40)) % 5)
   return Array.from({ length: count }, (_, k) => {
-    const t = REVIEW_TEMPLATES[(p.id + k * 3) % REVIEW_TEMPLATES.length]
+    // The last template mentions jewellery styling; it is only used on women's items.
+    const t = REVIEW_TEMPLATES[(p.id + k * 3) % (p.id > WOMEN_COUNT ? REVIEW_TEMPLATES.length - 1 : REVIEW_TEMPLATES.length)]
     return {
       id: p.id * 100 + k,
       productId: p.id,
@@ -269,6 +287,10 @@ export const SEED_REVIEWS: SeedReview[] = PRODUCTS.flatMap((p) => {
     }
   })
 })
+
+export function audienceOf(categoryId: number): Audience {
+  return CATEGORIES.find((c) => c.id === categoryId)?.audience ?? 'women'
+}
 
 export function ratingOf(productId: number): { avgRating: number; reviewCount: number } {
   const own = SEED_REVIEWS.filter((r) => r.productId === productId)
@@ -285,6 +307,10 @@ export const HERO_BANNERS: Banner[] = [
   { placement: 'HERO', id: 2, title: 'Sarees, Freshly Draped', subtitle: 'Banarasi, organza and handloom sarees. Up to 35% off.', cta1Label: 'Shop Sarees', cta1Url: '/shop?category=sarees', imageUrl: '/placeholders/hero-2.jpg', mobileImageUrl: '/placeholders/hero-mobile.jpg', textPosition: 'LEFT' },
   { placement: 'HERO', id: 6, title: 'Kurtis & Suits', subtitle: 'Everyday ethnic wear from ₹699. Easy returns, cash on delivery.', cta1Label: 'Shop Kurtis', cta1Url: '/shop?category=kurtis', cta2Label: 'Shop Suits', cta2Url: '/shop?category=ethnic-suits', imageUrl: '/placeholders/hero-3.jpg', mobileImageUrl: '/placeholders/hero-mobile.jpg', textPosition: 'LEFT' },
   { placement: 'HERO', id: 7, title: 'Lehengas & Wedding Wear', subtitle: 'Brocade, net and zari for the wedding season.', cta1Label: 'Shop Festive', cta1Url: '/shop?category=festive-collection', imageUrl: '/placeholders/hero-4.jpg', mobileImageUrl: '/placeholders/hero-mobile.jpg', textPosition: 'LEFT' },
+]
+
+export const MEN_HERO_BANNERS: Banner[] = [
+  { placement: 'HERO', id: 8, title: 'For Men', subtitle: 'Kurtas, Nehru jackets and sherwanis for every celebration.', cta1Label: 'Shop Men', cta1Url: '/shop?for=men', imageUrl: '/placeholders/men-hero.svg', textPosition: 'LEFT' },
 ]
 
 export const FESTIVE_BANNERS: Banner[] = [
@@ -328,6 +354,7 @@ export const COLLECTIONS: SeedCollection[] = [
   { id: 1, name: 'Wedding Edit', slug: 'wedding-edit', description: 'Silks, zari and statement sets for the wedding season.', imageUrl: '/placeholders/collection-1.jpg', productIds: [13, 4, 16, 17, 14, 22] },
   { id: 2, name: 'Everyday Essentials', slug: 'everyday-essentials', description: 'Soft, easy pieces you will reach for every morning.', imageUrl: '/placeholders/collection-2.jpg', productIds: [19, 20, 21, 5, 10, 11] },
   { id: 3, name: 'Summer Cottons', slug: 'summer-cottons', description: 'Light cottons and linens that stay cool in the heat.', imageUrl: '/placeholders/collection-3.jpg', productIds: [1, 7, 8, 9, 15, 2] },
+  { id: 4, name: "Men's Celebration Edit", slug: 'mens-celebration-edit', description: 'Kurta sets, jackets and sherwanis for weddings and festivals.', imageUrl: '/placeholders/men-collection.svg', productIds: [31, 27, 29, 26] },
 ]
 
 export const TESTIMONIALS: Testimonial[] = [

@@ -49,15 +49,15 @@ class CatalogSeederTest extends AbstractCatalogTest {
         ProductDevDataSeeder seeder = seeder();
 
         int created = seeder.seed();
-        assertThat(created).isEqualTo(24);
-        assertThat(productRepository.count()).isEqualTo(productsBefore + 24);
+        assertThat(created).isEqualTo(32);
+        assertThat(productRepository.count()).isEqualTo(productsBefore + 32);
         long variants = variantRepository.count();
         long inventoryRows = inventoryRepository.count();
         long images = imageRepository.count();
 
         assertThat(seeder.seed()).as("second run creates nothing").isZero();
         assertThat(seeder.seed()).isZero();
-        assertThat(productRepository.count()).isEqualTo(productsBefore + 24);
+        assertThat(productRepository.count()).isEqualTo(productsBefore + 32);
         assertThat(variantRepository.count()).isEqualTo(variants);
         assertThat(inventoryRepository.count()).isEqualTo(inventoryRows);
         assertThat(imageRepository.count()).isEqualTo(images);
@@ -70,7 +70,7 @@ class CatalogSeederTest extends AbstractCatalogTest {
         List<Product> seeded = productRepository.findAll().stream()
                 .filter(p -> !before.contains(p.getId()))
                 .toList();
-        assertThat(seeded).hasSize(24);
+        assertThat(seeded).hasSize(32);
 
         Set<Long> categories = new HashSet<>();
         Set<Integer> soldCounts = new HashSet<>();
@@ -91,10 +91,10 @@ class CatalogSeederTest extends AbstractCatalogTest {
             festive += p.isFestive() ? 1 : 0;
 
             List<ProductImage> images = imageRepository.findByProductIdOrderBySortOrderAscIdAsc(p.getId());
-            assertThat(images).as(p.getName() + " images").hasSizeBetween(2, 3);
+            assertThat(images).as(p.getName() + " images").hasSizeBetween(1, 3);
             assertThat(images.stream().filter(ProductImage::isPrimary)).hasSize(1);
             for (ProductImage image : images) {
-                assertThat(image.getUrl()).matches("/placeholders/(product-([1-9]|1[0-2])\\.svg|look-([1-9]|1[0-9]|2[0-2])\\.jpg)");
+                assertThat(image.getUrl()).matches("/placeholders/(product-([1-9]|1[0-2])\\.svg|look-([1-9]|1[0-9]|2[0-2])\\.jpg|men-[1-8]\\.svg)");
                 String file = image.getUrl().substring("/placeholders/".length());
                 assertThat(new ClassPathResource("static/placeholders/" + file).exists())
                         .as(file + " exists").isTrue();
@@ -105,11 +105,11 @@ class CatalogSeederTest extends AbstractCatalogTest {
                 assertThat(inventoryRepository.findByVariantId(v.getId())).as(v.getSku()).isPresent();
             }
         }
-        assertThat(categories).as("all 8 seeded categories are used").hasSize(8);
+        assertThat(categories).as("all 11 seeded categories are used").hasSize(11);
         assertThat(soldCounts.size()).as("varied sold counts").isGreaterThan(15);
-        assertThat(featured).isBetween(3, 12);
-        assertThat(newArrivals).isBetween(3, 12);
-        assertThat(festive).isBetween(3, 12);
+        assertThat(featured).isBetween(3, 18);
+        assertThat(newArrivals).isBetween(3, 18);
+        assertThat(festive).isBetween(3, 18);
         for (Category c : categoryRepository.findByParentIsNullOrderBySortOrderAscNameAsc()) {
             if (c.getSlug().equals("kurtis")) {
                 assertThat(c.getImageUrl()).isEqualTo("/placeholders/category-kurtis.jpg");

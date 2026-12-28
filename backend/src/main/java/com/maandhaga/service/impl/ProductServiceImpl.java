@@ -16,6 +16,7 @@ import com.maandhaga.dto.response.ProductSuggestionDto;
 import com.maandhaga.entity.Inventory;
 import com.maandhaga.entity.Product;
 import com.maandhaga.entity.ProductVariant;
+import com.maandhaga.entity.enums.Audience;
 import com.maandhaga.entity.enums.ProductStatus;
 import com.maandhaga.exception.NotFoundException;
 import com.maandhaga.mapper.CatalogMapper;
@@ -92,8 +93,8 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public List<ProductSuggestionDto> suggest(String q) {
-        return queryService.suggest(q, SUGGEST_LIMIT);
+    public List<ProductSuggestionDto> suggest(String q, String audience) {
+        return queryService.suggest(q, SUGGEST_LIMIT, Audience.parse(audience));
     }
 
     @Override

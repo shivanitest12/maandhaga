@@ -100,6 +100,13 @@ maandhaga:
     login-window-minutes: 15
     forgot-max-per-ip: 10                   # forgot-password requests per IP / per email per hour (excess are silently ignored)
     forgot-max-per-email: 3
+    direct-register-enabled: false          # true re-opens the one-step POST /auth/register (no e-mail check); keep off
+    signup-otp-minutes: 10                  # how long the e-mailed sign-up code works
+    signup-otp-max-attempts: 5              # wrong guesses before a new code is needed
+    signup-token-minutes: 30                # time to choose a password after the code was accepted
+    signup-otp-max-per-email: 5             # codes per e-mail / per IP per hour
+    signup-otp-max-per-ip: 20
+    signup-otp-resend-seconds: 30           # minimum gap between two codes for one e-mail
   superadmin:
     email: ${SUPERADMIN_EMAIL:}
     password: ${SUPERADMIN_PASSWORD:}

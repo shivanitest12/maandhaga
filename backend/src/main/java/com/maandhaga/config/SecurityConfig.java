@@ -48,7 +48,8 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_AUTH_POSTS = {
             API + "/auth/register", API + "/auth/login", API + "/auth/refresh", API + "/auth/logout",
-            API + "/auth/forgot-password", API + "/auth/reset-password"
+            API + "/auth/forgot-password", API + "/auth/reset-password",
+            API + "/auth/signup/request-otp", API + "/auth/signup/verify-otp", API + "/auth/signup/complete"
     };
 
     private static final String[] PUBLIC_CATALOG_GETS = {

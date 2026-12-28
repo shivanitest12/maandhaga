@@ -48,9 +48,11 @@ public class ProductController {
             @RequestParam(required = false) Boolean inStock,
             @RequestParam(required = false) String sort,
             @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Page size, 1-100") @RequestParam(defaultValue = "12") int limit) {
+            @Parameter(description = "Page size, 1-100") @RequestParam(defaultValue = "12") int limit,
+            @Parameter(description = "women | men; omit for everything") @RequestParam(required = false) String audience) {
         return ApiResponse.ok(productService.list(
-                new ProductSearchCriteria(q, category, minPrice, maxPrice, size, color, inStock, sort, page, limit)));
+                new ProductSearchCriteria(q, category, minPrice, maxPrice, size, color, inStock, sort, page, limit,
+                        audience)));
     }
 
     @GetMapping("/filters")
@@ -61,8 +63,9 @@ public class ProductController {
 
     @GetMapping("/suggest")
     @Operation(summary = "Autosuggest product names (min 2 characters, max 8 results)")
-    public ApiResponse<List<ProductSuggestionDto>> suggest(@RequestParam(name = "q", required = false) String q) {
-        return ApiResponse.ok(productService.suggest(q));
+    public ApiResponse<List<ProductSuggestionDto>> suggest(@RequestParam(name = "q", required = false) String q,
+            @RequestParam(required = false) String audience) {
+        return ApiResponse.ok(productService.suggest(q, audience));
     }
 
     @GetMapping("/{slug}")

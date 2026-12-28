@@ -1,11 +1,11 @@
 package com.maandhaga.dto.request;
 
-import com.maandhaga.validation.StrongPassword;
+import com.maandhaga.validation.CustomerPassword;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record ChangePasswordRequest(
         @NotBlank @Size(max = 128) String currentPassword,
-        @NotBlank @StrongPassword String newPassword) {
+        @NotBlank @CustomerPassword String newPassword) {
 }

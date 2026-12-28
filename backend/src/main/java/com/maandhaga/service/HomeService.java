@@ -1,6 +1,7 @@
 package com.maandhaga.service;
 
 import com.maandhaga.dto.response.HomeDto;
+import com.maandhaga.entity.enums.Audience;
 
 /**
  * Builds the storefront home aggregate straight from the schema repositories (banners, homepage_sections,
@@ -8,5 +9,6 @@ import com.maandhaga.dto.response.HomeDto;
  */
 public interface HomeService {
 
-    HomeDto home();
+    /** {@code audience}: only women's or men's content; null shows both, mixed. */
+    HomeDto home(Audience audience);
 }

@@ -2,10 +2,12 @@ package com.maandhaga.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.maandhaga.dto.response.ApiResponse;
 import com.maandhaga.dto.response.HomeDto;
+import com.maandhaga.entity.enums.Audience;
 import com.maandhaga.service.HomeService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,7 +26,7 @@ public class HomeController {
 
     @GetMapping
     @Operation(summary = "Home page: live banners and the visible sections in configured order, each with its data")
-    public ApiResponse<HomeDto> home() {
-        return ApiResponse.ok(homeService.home());
+    public ApiResponse<HomeDto> home(@RequestParam(required = false) String audience) {
+        return ApiResponse.ok(homeService.home(Audience.parse(audience)));
     }
 }

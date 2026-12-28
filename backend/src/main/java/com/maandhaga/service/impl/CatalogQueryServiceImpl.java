@@ -29,6 +29,7 @@ import com.maandhaga.entity.Inventory;
 import com.maandhaga.entity.Product;
 import com.maandhaga.entity.ProductImage;
 import com.maandhaga.entity.ProductVariant;
+import com.maandhaga.entity.enums.Audience;
 import com.maandhaga.entity.enums.ProductStatus;
 import com.maandhaga.exception.BadRequestException;
 import com.maandhaga.mapper.CatalogMapper;
@@ -80,7 +81,8 @@ public class CatalogQueryServiceImpl implements CatalogQueryService {
         String q = normalizeQuery(c.q());
         boolean hasText = q != null;
 
-        Specification<Product> spec = ProductSpecifications.hasStatus(ProductStatus.ACTIVE);
+        Specification<Product> spec = ProductSpecifications.hasStatus(ProductStatus.ACTIVE)
+                .and(ProductSpecifications.audience(Audience.parse(c.audience())));
         if (c.category() != null && !c.category().isBlank()) {
             Set<Long> ids = categoryAndDescendantIds(c.category().trim());
             if (ids.isEmpty()) {
@@ -129,9 +131,10 @@ public class CatalogQueryServiceImpl implements CatalogQueryService {
     }
 
     @Override
-    public List<ProductCardDto> newArrivals(int limit) {
+    public List<ProductCardDto> newArrivals(int limit, Audience audience) {
         int n = clamp(limit);
-        Specification<Product> active = ProductSpecifications.hasStatus(ProductStatus.ACTIVE);
+        Specification<Product> active = ProductSpecifications.hasStatus(ProductStatus.ACTIVE)
+                .and(ProductSpecifications.audience(audience));
         List<Product> picked = new ArrayList<>(productRepository
                 .findAll(active.and(ProductSpecifications.flag("newArrival")), PageRequest.of(0, n, NEWEST))
                 .getContent());
@@ -150,16 +153,18 @@ public class CatalogQueryServiceImpl implements CatalogQueryService {
     }
 
     @Override
-    public List<ProductCardDto> bestSellers(int limit) {
+    public List<ProductCardDto> bestSellers(int limit, Audience audience) {
         Specification<Product> spec = ProductSpecifications.hasStatus(ProductStatus.ACTIVE)
-                .and(ProductSpecifications.soldAtLeast(1));
+                .and(ProductSpecifications.soldAtLeast(1))
+                .and(ProductSpecifications.audience(audience));
         return toCards(productRepository.findAll(spec, PageRequest.of(0, clamp(limit), POPULAR)).getContent());
     }
 
     @Override
-    public List<ProductCardDto> festive(int limit) {
+    public List<ProductCardDto> festive(int limit, Audience audience) {
         Specification<Product> spec = ProductSpecifications.hasStatus(ProductStatus.ACTIVE)
-                .and(ProductSpecifications.flag("festive"));
+                .and(ProductSpecifications.flag("festive"))
+                .and(ProductSpecifications.audience(audience));
         return toCards(productRepository.findAll(spec, PageRequest.of(0, clamp(limit), POPULAR)).getContent());
     }
 
@@ -167,7 +172,9 @@ public class CatalogQueryServiceImpl implements CatalogQueryService {
     public List<ProductCardDto> related(Long productId, Long categoryId, int limit) {
         int n = clamp(limit);
         Specification<Product> base = ProductSpecifications.hasStatus(ProductStatus.ACTIVE)
-                .and(ProductSpecifications.idNot(productId));
+                .and(ProductSpecifications.idNot(productId))
+                .and(ProductSpecifications.audience(categoryRepository.findById(categoryId)
+                        .map(Category::getAudience).orElse(null)));
         List<Product> picked = new ArrayList<>(productRepository
                 .findAll(base.and(ProductSpecifications.categoryIn(Set.of(categoryId))), PageRequest.of(0, n, POPULAR))
                 .getContent());
@@ -180,13 +187,14 @@ public class CatalogQueryServiceImpl implements CatalogQueryService {
     }
 
     @Override
-    public List<ProductSuggestionDto> suggest(String q, int limit) {
+    public List<ProductSuggestionDto> suggest(String q, int limit, Audience audience) {
         String query = normalizeQuery(q);
         if (query == null || query.length() < 2) {
             return List.of();
         }
         List<Product> products = productRepository.suggestByName(ProductStatus.ACTIVE,
-                ProductSpecifications.likePattern(query), PageRequest.of(0, clamp(limit)));
+                ProductSpecifications.likePattern(query),
+                audience == null ? List.of(Audience.values()) : List.of(audience), PageRequest.of(0, clamp(limit)));
         if (products.isEmpty()) {
             return List.of();
         }

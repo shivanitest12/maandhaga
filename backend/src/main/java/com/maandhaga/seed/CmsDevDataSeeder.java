@@ -18,6 +18,7 @@ import com.maandhaga.entity.CollectionProduct;
 import com.maandhaga.entity.Product;
 import com.maandhaga.entity.ProductCollection;
 import com.maandhaga.entity.Testimonial;
+import com.maandhaga.entity.enums.Audience;
 import com.maandhaga.entity.enums.BannerPlacement;
 import com.maandhaga.entity.enums.ProductStatus;
 import com.maandhaga.entity.enums.TextPosition;
@@ -70,7 +71,10 @@ public class CmsDevDataSeeder implements ApplicationRunner {
             new BannerSeed(BannerPlacement.FESTIVE, "The Festive Edit",
                     "Zari, silk and statement pieces for every celebration.", "Shop Now",
                     "/shop?category=festive-collection", "Explore Collection", "/shop?sort=newest",
-                    "/placeholders/festive.jpg", "/placeholders/hero-mobile.jpg", TextPosition.CENTER));
+                    "/placeholders/festive.jpg", "/placeholders/hero-mobile.jpg", TextPosition.CENTER),
+            new BannerSeed(BannerPlacement.HERO, "For Men",
+                    "Kurtas, Nehru jackets and sherwanis for every celebration.", "Shop Men", "/shop?for=men",
+                    null, null, "/placeholders/men-hero.svg", "/placeholders/men-hero.svg", TextPosition.LEFT));
 
     private static final List<TestimonialSeed> TESTIMONIALS = List.of(
             new TestimonialSeed("Ananya Sharma", "Jaipur",
@@ -95,14 +99,21 @@ public class CmsDevDataSeeder implements ApplicationRunner {
     private static final List<CollectionSeed> COLLECTIONS = List.of(
             new CollectionSeed("the-festive-edit", "The Festive Edit",
                     "Zari, silk and embroidery for weddings and celebrations.", "/placeholders/collection-1.jpg",
-                    Product::isFestive),
+                    p -> isWomens(p) && p.isFestive()),
             new CollectionSeed("everyday-essentials", "Everyday Essentials",
                     "Comfortable cotton kurtis and suits for daily wear.", "/placeholders/collection-2.jpg",
-                    p -> p.getCategory() != null && ("everyday-ethnic-wear".equals(p.getCategory().getSlug())
+                    p -> isWomens(p) && ("everyday-ethnic-wear".equals(p.getCategory().getSlug())
                             || "kurtis".equals(p.getCategory().getSlug()))),
             new CollectionSeed("new-this-season", "New This Season",
                     "The latest arrivals, freshly curated.", "/placeholders/collection-3.jpg",
-                    Product::isNewArrival));
+                    p -> isWomens(p) && p.isNewArrival()),
+            new CollectionSeed("mens-celebration-edit", "Men's Celebration Edit",
+                    "Kurta sets, jackets and sherwanis for weddings and festivals.",
+                    "/placeholders/men-collection.svg", p -> !isWomens(p)));
+
+    private static boolean isWomens(Product p) {
+        return p.getCategory() != null && p.getCategory().getAudience() == Audience.WOMEN;
+    }
 
     private final BannerRepository bannerRepository;
     private final TestimonialRepository testimonialRepository;

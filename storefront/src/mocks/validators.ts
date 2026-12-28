@@ -4,7 +4,7 @@ import type { AddressType } from '../types/checkout'
 import { fieldError } from './errors'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-export const WEAK_PASSWORD = 'Password must be 8-72 characters with an upper-case letter, a lower-case letter and a digit.'
+export const WEAK_PASSWORD = 'Password is too long (72 characters at most).'
 
 export const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
@@ -23,8 +23,8 @@ export function normalizePhone(v: unknown): string | null {
   return /^[6-9]\d{9}$/.test(bare) ? bare : null
 }
 
-export function isStrongPassword(v: unknown): boolean {
-  return typeof v === 'string' && v.length >= 8 && v.length <= 72 && /[A-Z]/.test(v) && /[a-z]/.test(v) && /\d/.test(v)
+export function isValidPassword(v: unknown): boolean {
+  return typeof v === 'string' && v.trim().length > 0 && new TextEncoder().encode(v).length <= 72
 }
 
 export interface AddressFields {

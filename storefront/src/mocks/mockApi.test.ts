@@ -28,6 +28,14 @@ async function signIn() {
   return r
 }
 
+/** The whole sign-up: request the code, read it (demo mode stores it), verify it, choose the password. */
+async function signUp(name: string, email: string, password: string) {
+  await api('POST', '/auth/signup/request-otp', { name, email })
+  const { code } = getDb().signups![email.toLowerCase()]
+  const verified = await api('POST', '/auth/signup/verify-otp', { email, otp: code })
+  return api('POST', '/auth/signup/complete', { signupToken: verified.body.data.signupToken, password })
+}
+
 const SLUG = 'jaipur-block-print-cotton-kurti'
 
 async function firstVariant(slug: string) {
@@ -43,13 +51,15 @@ beforeEach(() => {
 })
 
 describe('mock API: catalogue and content', () => {
-  it('serves 24 products over the 7 categories with the real envelope', async () => {
+  it('serves 32 products over the 11 categories with the real envelope', async () => {
     const cats = await api('GET', '/categories')
     expect(cats.body.success).toBe(true)
     expect(cats.body.error).toBeNull()
-    expect(cats.body.data).toHaveLength(7)
+    expect(cats.body.data).toHaveLength(11)
     const all = await api('GET', '/products?limit=100')
-    expect(all.body.data.totalItems).toBe(24)
+    expect(all.body.data.totalItems).toBe(32)
+    expect((await api('GET', '/products?audience=women')).body.data.totalItems).toBe(24)
+    expect((await api('GET', '/products?audience=men')).body.data.totalItems).toBe(8)
     expect(all.body.data.items[0]).toMatchObject({ slug: expect.any(String), price: expect.any(Number), imageUrl: expect.stringMatching(/^\/placeholders\//) })
   })
 
@@ -86,14 +96,19 @@ describe('mock API: auth', () => {
     expect(bad.body.error?.code).toBe('INVALID_CREDENTIALS')
   })
 
-  it('registers, rejects weak passwords and duplicate e-mails, refreshes from the cookie stand-in and logs out', async () => {
-    const weak = await api('POST', '/auth/register', { name: 'Test', email: 'new@example.com', password: 'abc' })
-    expect(weak.status).toBe(400)
+  it('signs up with a code, rejects wrong codes, over-long passwords and duplicates, refreshes and logs out', async () => {
+    await api('POST', '/auth/signup/request-otp', { name: 'Test User', email: 'New@Example.com' })
+    const { code } = getDb().signups!['new@example.com']
+    const wrong = code === '000000' ? '111111' : '000000'
+    expect((await api('POST', '/auth/signup/verify-otp', { email: 'new@example.com', otp: wrong })).body.error?.code).toBe('INVALID_OTP')
+    const verified = await api('POST', '/auth/signup/verify-otp', { email: 'new@example.com', otp: code })
+    const signupToken = verified.body.data.signupToken
+    const weak = await api('POST', '/auth/signup/complete', { signupToken, password: 'a'.repeat(73) })
     expect(weak.body.error?.fieldErrors[0].field).toBe('password')
-    const ok = await api('POST', '/auth/register', { name: 'Test User', email: 'New@Example.com', password: 'Strong@123' })
+    const ok = await api('POST', '/auth/signup/complete', { signupToken, password: 'Strong@123' })
     expect(ok.status).toBe(201)
     expect(ok.body.data.user.email).toBe('new@example.com')
-    expect((await api('POST', '/auth/register', { name: 'Again', email: 'new@example.com', password: 'Strong@123' })).body.error?.code).toBe('EMAIL_ALREADY_REGISTERED')
+    expect((await api('POST', '/auth/signup/request-otp', { name: 'Again', email: 'new@example.com' })).body.error?.code).toBe('EMAIL_ALREADY_REGISTERED')
     expect((await api('POST', '/auth/refresh')).status).toBe(200)
     await api('POST', '/auth/logout')
     expect((await api('POST', '/auth/refresh')).body.error?.code).toBe('INVALID_REFRESH_TOKEN')
@@ -189,7 +204,7 @@ describe('mock API: COD checkout end to end', () => {
   it("does not show another customer's order (404)", async () => {
     await signIn()
     const mine = (await api('GET', '/orders')).body.data.items[0].orderNumber
-    const reg = await api('POST', '/auth/register', { name: 'Other Person', email: 'other@example.com', password: 'Strong@123' })
+    const reg = await signUp('Other Person', 'other@example.com', 'Strong@123')
     token = reg.body.data.accessToken
     expect((await api('GET', `/orders/${mine}`)).status).toBe(404)
   })
